@@ -1,11 +1,11 @@
 # Próxima tarea
 
-**Pendiente de autorización · H01-B3-A — Validación local del simulador ML.** Verificar formularios, restricciones, preparación de datos, mensajes de validación y tratamiento de errores de `/Mezclas/Simulador` en entorno local (`EcomixIA_QA_H01B2`), sin consumir servicios Azure.
+**Pendiente de autorización · H01-B3-B — Verificación controlada de inferencia en Azure ML.** Ejecutar una validación acotada del simulador `/Mezclas/Simulador` contra el endpoint real de Azure Container Apps (1 caso canónico y 1 caso de restricción de dominio `422`), midiendo latencia de arranque en frío, código HTTP y manejo de errores sin reintentos duplicados.
 
-Usa la [matriz de trazabilidad H05](../../docs/auditoria/Matriz_Trazabilidad_H05.md) como referencia. La inferencia real contra Azure ML queda reservada para **H01-B3-B** (pendiente de autorización expresa) y las correcciones de hallazgos UI/UX se realizarán posteriormente en **H01-C**.
+Condición previa: revisar/aprobar la rama `fix/ecomix-h01c0-ml-timeout-errors` y confirmar el uso controlado del endpoint Azure bajo el presupuesto D-06. Las correcciones de hallazgos UI/UX generales quedan reservadas para **H01-C**.
 
 ## Criterios de aceptación
 
-- Verificar carga de `/Mezclas/Simulador`, validaciones de rango/campos requeridos en cliente y servidor y ausencia de errores de consola/red locales.
-- Comprobar precarga segura desde mezcla propia vs rechazo `Safe Denial` (D-01/D-08) al intentar precargar una mezcla ajena o sin propietario.
-- Verificar manejo controlado de errores/timeouts locales sin emitir solicitudes facturables al endpoint remoto de Azure ML ni alterar código fuente ni bases originales.
+- Verificar respuesta real `200 OK` de Azure ML en una dosificación válida, con métricas MPa, ratios y metadatos reales.
+- Verificar rechazo controlado `422` o timeout `504` sin duplicación de solicitudes ni exposición de claves o URLs privadas.
+- Registrar latencia, código HTTP y evidencias en `EcomixIA_QA_H01B2` manteniendo intactas `EcomixIA` y `EcomixIA_Trial`.

@@ -1,5 +1,11 @@
 # Traspaso de sesión
 
+**27 de noviembre de 2026 · H01-C0.** Corrección de timeout `HTTP 504`, correlación `requestId` y saneamiento seguro de errores en el simulador ML sobre la rama local `fix/ecomix-h01c0-ml-timeout-errors`.
+
+- **Alcance y cambios** Modificados [EcoMixMlClientService.cs](../../Services/EcoMixMlClientService.cs), [MezclasController.cs](../../Controllers/MezclasController.cs) y [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml) tras diagnosticar en `H01-B3-A` (`5 PASS`, `1 FAIL`) que devolver `HTTP 408` inducía reintento automático del navegador y que `SimularAjax` ocultaba/filtraba detalles externos no saneados.
+- **Comprobaciones** Compilación `Debug|Any CPU` limpia (`0` errores); regresión en navegador contra mock local (`6 PASS`, `0 FAIL`, `0 BLOCKED`: `ML-A02`..`ML-A06` y `ML-C0-01` con exactamente `1` petición al mock en timeout `504` y correlación `requestId` en `AuditEvents`); `Web.config` revertido (`SHA256` verificado), servidores detenidos y bases `EcomixIA`/`EcomixIA_Trial` intactas.
+- **Próximo paso** Revisar la rama `fix/ecomix-h01c0-ml-timeout-errors` y autorizar [H01-B3-B](NEXT_TASK.md) (inferencia controlada en Azure ML) o la integración de la rama en `master`.
+
 **27 de noviembre de 2026 · H01-B2-B.** Validación funcional CRUD de mezclas privadas en navegador real (`http://localhost:58086/`) sobre la base QA aislada `EcomixIA_QA_H01B2`.
 
 - **Alcance y cambios** Pruebas `B2-B01` a `B2-B06` con `qa.registrado@upt.pe` y cruce de aislamiento con `joamedina2@upt.pe` sobre mezclas temporales `QA-H01B2B-*` (`Id=1015`, `1016`), sin modificar código ni alterar las `16` mezclas preexistentes. Respaldo previo verificado en `database/backups/` (excluido de Git).
