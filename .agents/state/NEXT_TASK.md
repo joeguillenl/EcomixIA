@@ -1,11 +1,11 @@
 # Próxima tarea
 
-**Pendiente de autorización.** Completar las pruebas manuales del cierre H05-R en un entorno local de ensayo.
+**Pendiente de autorización · H01-B2.** Completar las pruebas funcionales autenticadas (cierre de `B-05` sobre login/logout y catálogo autenticado, mezclas privadas, simulador ML según alcance autorizado, dashboard personal y administración/RBAC) en `https://localhost:44357/`.
 
-Usa la [guía de instalación](../../docs/entrega/Guia_Instalacion_Entorno_Limpio.md) y la [matriz de trazabilidad H05](../../docs/auditoria/Matriz_Trazabilidad_H05.md) para delimitar los casos.
+Usa la [matriz de trazabilidad H05](../../docs/auditoria/Matriz_Trazabilidad_H05.md) como referencia y solicita al responsable ingresar las credenciales de ensayo directamente en el navegador local sin exponerlas.
 
 ## Criterios de aceptación
 
-- Cubrir acceso por rol, flujos de cuenta, catálogo, mezclas, dashboard, simulador y administración según el alcance aprobado.
-- Registrar el commit, el entorno, el resultado y la evidencia de cada caso. Identificar los casos bloqueados y su causa.
-- Mantener la validación en entorno local. Reservar para autorización expresa las pruebas que requieran servicios externos con posible costo.
+- Completar inicio y cierre de sesión con cuenta autorizada y lectura autenticada de `/Materiales` y `/Materiales/Details/1`.
+- Validar mezclas privadas (`/Mezclas`), dashboard (`/Dashboard`), simulador (`/Mezclas/Simulador`, sin consumo Azure no autorizado) y administración (`/Admin`).
+- Registrar cada caso con ID, resultado esperado/observado y estado (`PASS`, `FAIL`, `BLOCKED`) verificando respaldo recuperable previo si se autorizan pruebas con mutación.
