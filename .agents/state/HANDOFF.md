@@ -1,5 +1,10 @@
 # Traspaso de sesión
 
+**27 de noviembre de 2026 · H01-C0-S.** Sobre `4dfcb07`, [MezclasController.cs](../../Controllers/MezclasController.cs) pasó a generar mensajes HTTP 422 con una lista blanca de campos y texto local.
+
+- **Comprobaciones** `SEC-01` a `SEC-08` con el controlador y el cliente MVC compilados, transporte simulado y ejecución del script de la vista sobre un DOM simulado. `8 PASS`, `0 FAIL`, `0 BLOCKED`. Compilación `Debug|Any CPU` correcta. La prueba no contactó Azure ni abrió conexiones a bases de datos.
+- **Cierre local** `fix(ml): whitelist provider validation errors`. Queda pendiente la autorización de [H01-B3-B](NEXT_TASK.md).
+
 **27 de noviembre de 2026 · H01-C0.** Corrección de timeout `HTTP 504`, correlación `requestId` y saneamiento seguro de errores en el simulador ML sobre la rama local `fix/ecomix-h01c0-ml-timeout-errors`.
 
 - **Alcance y cambios** Modificados [EcoMixMlClientService.cs](../../Services/EcoMixMlClientService.cs), [MezclasController.cs](../../Controllers/MezclasController.cs) y [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml) tras diagnosticar en `H01-B3-A` (`5 PASS`, `1 FAIL`) que devolver `HTTP 408` inducía reintento automático del navegador y que `SimularAjax` ocultaba/filtraba detalles externos no saneados.

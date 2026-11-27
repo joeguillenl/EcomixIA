@@ -642,15 +642,9 @@ namespace EcomixIA.Controllers
                 {
                     foreach (var item in externalProblem.InvalidFields.Take(10))
                     {
-                        var safeField = SanitizeValidationField(item?.Field);
-                        var safeMsg = SanitizeValidationMessage(item?.Message);
-                        if (!string.IsNullOrEmpty(safeMsg))
+                        if (item != null)
                         {
-                            safeFields.Add(new InvalidFieldDto
-                            {
-                                Field = safeField,
-                                Message = safeMsg
-                            });
+                            safeFields.Add(CreateSafeValidationField(item.Field));
                         }
                     }
                 }
@@ -703,36 +697,46 @@ namespace EcomixIA.Controllers
             );
         }
 
-        private static string SanitizeValidationField(string field)
+        private static InvalidFieldDto CreateSafeValidationField(string field)
         {
-            if (string.IsNullOrWhiteSpace(field))
+            // Identificadores JSON de ConcretePredictionRequestDto. Solo se emite texto local.
+            string component;
+            switch (field)
             {
-                return string.Empty;
+                case "cement":
+                    component = "cemento";
+                    break;
+                case "blast_furnace_slag":
+                    component = "escoria de alto horno";
+                    break;
+                case "fly_ash":
+                    component = "ceniza volante";
+                    break;
+                case "water":
+                    component = "agua";
+                    break;
+                case "superplasticizer":
+                    component = "superplastificante";
+                    break;
+                case "coarse_aggregate":
+                    component = "agregado grueso";
+                    break;
+                case "fine_aggregate":
+                    component = "agregado fino";
+                    break;
+                default:
+                    return new InvalidFieldDto
+                    {
+                        Field = "campo",
+                        Message = "Revisa las cantidades de la dosificación (kg/m³)."
+                    };
             }
-            var trimmed = field.Trim();
-            return System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^[a-zA-Z0-9_.\-]{1,40}$")
-                ? trimmed
-                : "campo";
-        }
 
-        private static string SanitizeValidationMessage(string message)
-        {
-            if (string.IsNullOrWhiteSpace(message))
+            return new InvalidFieldDto
             {
-                return string.Empty;
-            }
-            var clean = message.Trim();
-            if (clean.IndexOf("http://", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clean.IndexOf("https://", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clean.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clean.IndexOf("StackTrace", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clean.IndexOf("Bearer ", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clean.IndexOf("ApiKey", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                clean.IndexOf(":\\", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return "Valor fuera del rango físico permitido.";
-            }
-            return clean.Length > 200 ? clean.Substring(0, 200) : clean;
+                Field = field,
+                Message = $"Revisa la cantidad de {component} (kg/m³)."
+            };
         }
 
         protected override void Dispose(bool disposing)
