@@ -1,5 +1,17 @@
 # Traspaso de sesión
 
+**27 de noviembre de 2026 · H01-B2-B.** Validación funcional CRUD de mezclas privadas en navegador real (`http://localhost:58086/`) sobre la base QA aislada `EcomixIA_QA_H01B2`.
+
+- **Alcance y cambios** Pruebas `B2-B01` a `B2-B06` con `qa.registrado@upt.pe` y cruce de aislamiento con `joamedina2@upt.pe` sobre mezclas temporales `QA-H01B2B-*` (`Id=1015`, `1016`), sin modificar código ni alterar las `16` mezclas preexistentes. Respaldo previo verificado en `database/backups/` (excluido de Git).
+- **Comprobaciones** `6 PASS`, `0 FAIL`, `0 BLOCKED`. Evidencia real en navegador (`0` errores JS) y SQL (`session_id=52` en `EcomixIA_QA_H01B2`; snapshots `decimal(18,6)` `CAPTURADO` con `FechaSnapshotUtc` preservado al duplicar). Tras `B2-B06`, `RemainingQaMixes=0`, `OrphanComponentes=0`, IIS Express (`PID 14612`) detenido y `Web.config` restaurado byte a byte (`SHA256` verificado). `EcomixIA` y `EcomixIA_Trial` intactas.
+- **Recuperación** Leer [AGENTS.md](../../AGENTS.md), [CURRENT_STATE.md](CURRENT_STATE.md), [NEXT_TASK.md](NEXT_TASK.md), [README](../../README.md), [SAD H05](../../docs/revisiones/SAD_v1.2_Revision_H05.md) y la [matriz H05](../../docs/auditoria/Matriz_Trazabilidad_H05.md).
+- **Próximo paso** Solicitar autorización para [H01-B3-A](NEXT_TASK.md) (validación local del simulador ML sin consumir Azure).
+
+**27 de noviembre de 2026 · H01-B2-A.** Validación funcional autenticada, RBAC y aislamiento de datos en navegador real (`http://localhost:58086/`) sobre `EcomixIA_QA_H01B2`.
+
+- **Alcance y cambios** Provisión de `4` perfiles QA y credenciales de ensayo exclusivamente dentro de `EcomixIA_QA_H01B2` (sin exponer secretos); pruebas de login/logout, catálogo autenticado, aislamiento de mezclas (incluyendo bloqueo `403` al administrador sobre recetas ajenas), dashboard personal y `/Admin/*` con `joamedina2@upt.pe`, `joamedina@upt.pe`, `qa.unconfirmed@upt.pe` y `qa.disabled@upt.pe`.
+- **Comprobaciones** `12 PASS`, `0 FAIL`, `0 BLOCKED`. Aislamiento confirmado en SQL (`session_id=60`, `PID 2536` en `EcomixIA_QA_H01B2`); IIS Express detenido y `Web.config` revertido byte a byte (`SHA256` verificado). Bases `EcomixIA` y `EcomixIA_Trial` intactas.
+
 **27 de noviembre de 2026 · H01-B1.** Se ejecutaron en navegador real (`https://localhost:44357/`) las pruebas funcionales iniciales de catálogo público y autenticación, sin modificar código ni alterar registros en LocalDB.
 
 - **Alcance y cambios** Validación de portada, navegación, restricciones anónimas sobre `/Materiales`, mensajes de error/redirección, formulario y validaciones de `/Account/Login` y protección de `/Dashboard`, `/Admin/Users` y `/Mezclas`. Actualización documental en [CURRENT_STATE.md](CURRENT_STATE.md), [NEXT_TASK.md](NEXT_TASK.md) y este traspaso (cambios locales pendientes de revisión y commit).
