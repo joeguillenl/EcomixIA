@@ -98,8 +98,8 @@ namespace EcomixIA.Services
                 catch (TaskCanceledException ex)
                 {
                     throw new EcoMixMlClientException(
-                        $"Tiempo de espera agotado al consultar el servicio ML en Azure ({client.Timeout.TotalSeconds} s). Si el servicio estaba en reposo (0 réplicas), el arranque en frío puede haber tardado más de lo habitual.",
-                        408,
+                        $"Tiempo de espera agotado al consultar el servicio ML ({client.Timeout.TotalSeconds} s). Si el servicio estaba en reposo (0 réplicas), el arranque en frío puede haber tardado más de lo habitual.",
+                        504,
                         null,
                         ex
                     );
@@ -107,7 +107,7 @@ namespace EcomixIA.Services
                 catch (HttpRequestException ex)
                 {
                     throw new EcoMixMlClientException(
-                        $"Error de conectividad de red con el servicio de inferencia en Azure: {ex.Message}",
+                        "Error de conectividad de red con el servicio de inferencia ML.",
                         503,
                         null,
                         ex

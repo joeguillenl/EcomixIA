@@ -477,47 +477,40 @@ namespace EcomixIA.Controllers
                 return View(model);
             }
 
-            var request = new ConcretePredictionRequestDto
-            {
-                Cement = model.Cemento,
-                BlastFurnaceSlag = model.EscoriaAltoHorno,
-                FlyAsh = model.CenizaVolante,
-                Water = model.Agua,
-                Superplasticizer = model.Superplastificante,
-                CoarseAggregate = model.AgregadoGrueso,
-                FineAggregate = model.AgregadoFino
-            };
+            var request = CreatePredictionRequest(model);
+            var requestId = Guid.NewGuid().ToString("N");
 
             var sw = Stopwatch.StartNew();
             try
             {
-                var response = await _mlClientService.PredictStrengthAsync(request);
+                var response = await _mlClientService.PredictStrengthAsync(request, requestId);
                 sw.Stop();
 
                 model.Ejecutado = true;
                 model.Resultado = response;
                 model.LatenciaMs = sw.ElapsedMilliseconds;
 
-                await _auditService.LogEventAsync("ML", "PredictStrength", true, CurrentUserId, User?.Identity?.Name, $"Invocación ML exitosa. Latencia: {sw.ElapsedMilliseconds} ms. Modelo: VotingEnsemble. Código: 200", ClientIp);
+                await _auditService.LogEventAsync("ML", "PredictStrength", true, CurrentUserId, User?.Identity?.Name, $"Invocación ML exitosa. RequestId: {requestId}. Latencia: {sw.ElapsedMilliseconds} ms. Modelo: VotingEnsemble. Código: 200", ClientIp);
             }
             catch (EcoMixMlClientException ex)
             {
                 sw.Stop();
+                var safeError = ResolveSafeMlError(ex.StatusCode, ex.ProblemDetails);
                 model.Ejecutado = false;
                 model.LatenciaMs = sw.ElapsedMilliseconds;
-                model.ErrorMensaje = "La solicitud de estimación fue rechazada por el servicio ML: " + (ex.ProblemDetails?.Detail ?? ex.Message);
-                model.ErrorDetalle = ex.ProblemDetails;
+                model.ErrorMensaje = safeError.SafeMessage;
+                model.ErrorDetalle = safeError.SafeProblemDetails;
 
-                await _auditService.LogEventAsync("ML", "PredictStrength", false, CurrentUserId, User?.Identity?.Name, $"Invocación ML rechazada. HTTP {(int)ex.StatusCode}. Latencia: {sw.ElapsedMilliseconds} ms. Código: ML_CLIENT_REJECTED", ClientIp);
+                await _auditService.LogEventAsync("ML", "PredictStrength", false, CurrentUserId, User?.Identity?.Name, $"Invocación ML rechazada. RequestId: {requestId}. HTTP {safeError.HttpStatus}. Latencia: {sw.ElapsedMilliseconds} ms. Código: {safeError.ErrorCode}", ClientIp);
             }
             catch (Exception)
             {
                 sw.Stop();
                 model.Ejecutado = false;
                 model.LatenciaMs = sw.ElapsedMilliseconds;
-                model.ErrorMensaje = "Ocurrió un error inesperado al consultar el servicio ML. Por favor intente más tarde o contacte al administrador.";
+                model.ErrorMensaje = "Ocurrió un error inesperado al consultar el servicio ML. Por favor intente nuevamente manualmente o contacte al administrador.";
 
-                await _auditService.LogEventAsync("ML", "PredictStrength", false, CurrentUserId, User?.Identity?.Name, $"Error inesperado en servicio ML. Latencia: {sw.ElapsedMilliseconds} ms. Código: ML_SERVICE_UNAVAILABLE", ClientIp);
+                await _auditService.LogEventAsync("ML", "PredictStrength", false, CurrentUserId, User?.Identity?.Name, $"Error inesperado en servicio ML. RequestId: {requestId}. Latencia: {sw.ElapsedMilliseconds} ms. Código: ML_SERVICE_UNAVAILABLE", ClientIp);
             }
 
             return View(model);
@@ -544,7 +537,63 @@ namespace EcomixIA.Controllers
                 }), "application/json");
             }
 
-            var request = new ConcretePredictionRequestDto
+            var request = CreatePredictionRequest(model);
+            var requestId = Guid.NewGuid().ToString("N");
+
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                var response = await _mlClientService.PredictStrengthAsync(request, requestId);
+                sw.Stop();
+
+                await _auditService.LogEventAsync("ML", "PredictStrengthAjax", true, CurrentUserId, User?.Identity?.Name, $"Invocación ML Ajax exitosa. RequestId: {requestId}. Latencia: {sw.ElapsedMilliseconds} ms. Modelo: VotingEnsemble. Código: 200", ClientIp);
+
+                return Content(JsonConvert.SerializeObject(new
+                {
+                    success = true,
+                    requestId = requestId,
+                    latencyMs = sw.ElapsedMilliseconds,
+                    data = response
+                }), "application/json");
+            }
+            catch (EcoMixMlClientException ex)
+            {
+                sw.Stop();
+                var safeError = ResolveSafeMlError(ex.StatusCode, ex.ProblemDetails);
+                await _auditService.LogEventAsync("ML", "PredictStrengthAjax", false, CurrentUserId, User?.Identity?.Name, $"Invocación ML Ajax rechazada. RequestId: {requestId}. HTTP {safeError.HttpStatus}. Latencia: {sw.ElapsedMilliseconds} ms. Código: {safeError.ErrorCode}", ClientIp);
+
+                // Devolver 504 en timeouts (nunca 408) para evitar reintentos automáticos del navegador
+                Response.StatusCode = safeError.HttpStatus;
+                return Content(JsonConvert.SerializeObject(new
+                {
+                    success = false,
+                    requestId = requestId,
+                    latencyMs = sw.ElapsedMilliseconds,
+                    error = safeError.SafeMessage,
+                    errorCode = safeError.ErrorCode,
+                    problemDetails = safeError.SafeProblemDetails
+                }), "application/json");
+            }
+            catch (Exception)
+            {
+                sw.Stop();
+                await _auditService.LogEventAsync("ML", "PredictStrengthAjax", false, CurrentUserId, User?.Identity?.Name, $"Error inesperado en servicio ML Ajax. RequestId: {requestId}. Latencia: {sw.ElapsedMilliseconds} ms. Código: ML_SERVICE_UNAVAILABLE", ClientIp);
+
+                Response.StatusCode = 500;
+                return Content(JsonConvert.SerializeObject(new
+                {
+                    success = false,
+                    requestId = requestId,
+                    latencyMs = sw.ElapsedMilliseconds,
+                    error = "Error interno al comunicarse con el microservicio de inferencia. Por favor intente nuevamente manualmente más tarde.",
+                    errorCode = "ML_SERVICE_UNAVAILABLE"
+                }), "application/json");
+            }
+        }
+
+        private static ConcretePredictionRequestDto CreatePredictionRequest(SimuladorDosificacionViewModel model)
+        {
+            return new ConcretePredictionRequestDto
             {
                 Cement = model.Cemento,
                 BlastFurnaceSlag = model.EscoriaAltoHorno,
@@ -554,51 +603,140 @@ namespace EcomixIA.Controllers
                 CoarseAggregate = model.AgregadoGrueso,
                 FineAggregate = model.AgregadoFino
             };
+        }
 
-            var sw = Stopwatch.StartNew();
-            try
+        private static (int HttpStatus, string ErrorCode, string SafeMessage, ProblemDetailsDto SafeProblemDetails) ResolveSafeMlError(
+            int rawStatusCode,
+            ProblemDetailsDto externalProblem)
+        {
+            // Mapear 408 (Request Timeout) a 504 (Gateway Timeout) para evitar reintentos automáticos HTTP en clientes
+            int httpStatus = (rawStatusCode == 408 || rawStatusCode == 504)
+                ? 504
+                : (rawStatusCode >= 400 && rawStatusCode < 600 ? rawStatusCode : 502);
+
+            if (httpStatus == 504)
             {
-                var response = await _mlClientService.PredictStrengthAsync(request);
-                sw.Stop();
-
-                await _auditService.LogEventAsync("ML", "PredictStrengthAjax", true, CurrentUserId, User?.Identity?.Name, $"Invocación ML Ajax exitosa. Latencia: {sw.ElapsedMilliseconds} ms. Modelo: VotingEnsemble. Código: 200", ClientIp);
-
-                return Content(JsonConvert.SerializeObject(new
-                {
-                    success = true,
-                    latencyMs = sw.ElapsedMilliseconds,
-                    data = response
-                }), "application/json");
+                return (
+                    504,
+                    "ML_SERVICE_UNAVAILABLE",
+                    "El servicio de inferencia ML superó el tiempo de espera permitido. Puede encontrarse iniciando en frío; intenta nuevamente manualmente en unos segundos.",
+                    null
+                );
             }
-            catch (EcoMixMlClientException ex)
+
+            if (httpStatus == 503)
             {
-                sw.Stop();
-                await _auditService.LogEventAsync("ML", "PredictStrengthAjax", false, CurrentUserId, User?.Identity?.Name, $"Invocación ML Ajax rechazada. HTTP {(int)ex.StatusCode}. Latencia: {sw.ElapsedMilliseconds} ms. Código: ML_CLIENT_REJECTED", ClientIp);
-
-                Response.StatusCode = (int)ex.StatusCode;
-                return Content(JsonConvert.SerializeObject(new
-                {
-                    success = false,
-                    latencyMs = sw.ElapsedMilliseconds,
-                    error = "La solicitud de estimación fue rechazada por el servicio ML.",
-                    errorCode = "ML_CLIENT_REJECTED",
-                    problemDetails = ex.ProblemDetails
-                }), "application/json");
+                return (
+                    503,
+                    "ML_SERVICE_UNAVAILABLE",
+                    "El servicio de inferencia ML no se encuentra disponible temporalmente. Intenta nuevamente manualmente más tarde.",
+                    null
+                );
             }
-            catch (Exception)
+
+            if (httpStatus == 422)
             {
-                sw.Stop();
-                await _auditService.LogEventAsync("ML", "PredictStrengthAjax", false, CurrentUserId, User?.Identity?.Name, $"Error inesperado en servicio ML Ajax. Latencia: {sw.ElapsedMilliseconds} ms. Código: ML_SERVICE_UNAVAILABLE", ClientIp);
-
-                Response.StatusCode = 500;
-                return Content(JsonConvert.SerializeObject(new
+                const string msg422 = "La solicitud de estimación fue rechazada por el servicio ML porque la dosificación no cumple las restricciones físicas del concreto.";
+                var safeFields = new System.Collections.Generic.List<InvalidFieldDto>();
+                if (externalProblem?.InvalidFields != null)
                 {
-                    success = false,
-                    latencyMs = sw.ElapsedMilliseconds,
-                    error = "Error interno al comunicarse con el microservicio de inferencia. Por favor intente más tarde.",
-                    errorCode = "ML_SERVICE_UNAVAILABLE"
-                }), "application/json");
+                    foreach (var item in externalProblem.InvalidFields.Take(10))
+                    {
+                        if (item != null)
+                        {
+                            safeFields.Add(CreateSafeValidationField(item.Field));
+                        }
+                    }
+                }
+
+                var safeProblem = new ProblemDetailsDto
+                {
+                    Status = 422,
+                    Title = "Restricción de dominio",
+                    Detail = msg422,
+                    InvalidFields = safeFields
+                };
+                return (422, "ML_CLIENT_REJECTED", msg422, safeProblem);
             }
+
+            if (httpStatus == 401 || httpStatus == 403)
+            {
+                return (
+                    httpStatus,
+                    "ML_CLIENT_REJECTED",
+                    "La solicitud de estimación fue rechazada por el servicio ML por un problema de autorización. Contacta al administrador.",
+                    null
+                );
+            }
+
+            if (httpStatus == 429)
+            {
+                return (
+                    429,
+                    "ML_CLIENT_REJECTED",
+                    "La solicitud de estimación fue rechazada por el servicio ML por límite temporal de solicitudes. Espera unos instantes e intenta nuevamente manualmente.",
+                    null
+                );
+            }
+
+            if (httpStatus == 400)
+            {
+                return (
+                    400,
+                    "ML_CLIENT_REJECTED",
+                    "La solicitud de estimación fue rechazada por el servicio ML por parámetros de entrada inválidos.",
+                    null
+                );
+            }
+
+            return (
+                httpStatus,
+                "ML_CLIENT_REJECTED",
+                "La solicitud de estimación fue rechazada por el servicio ML debido a una respuesta inválida o fallo temporal. Intenta nuevamente manualmente más tarde.",
+                null
+            );
+        }
+
+        private static InvalidFieldDto CreateSafeValidationField(string field)
+        {
+            // Identificadores JSON de ConcretePredictionRequestDto. Solo se emite texto local.
+            string component;
+            switch (field)
+            {
+                case "cement":
+                    component = "cemento";
+                    break;
+                case "blast_furnace_slag":
+                    component = "escoria de alto horno";
+                    break;
+                case "fly_ash":
+                    component = "ceniza volante";
+                    break;
+                case "water":
+                    component = "agua";
+                    break;
+                case "superplasticizer":
+                    component = "superplastificante";
+                    break;
+                case "coarse_aggregate":
+                    component = "agregado grueso";
+                    break;
+                case "fine_aggregate":
+                    component = "agregado fino";
+                    break;
+                default:
+                    return new InvalidFieldDto
+                    {
+                        Field = "campo",
+                        Message = "Revisa las cantidades de la dosificación (kg/m³)."
+                    };
+            }
+
+            return new InvalidFieldDto
+            {
+                Field = field,
+                Message = $"Revisa la cantidad de {component} (kg/m³)."
+            };
         }
 
         protected override void Dispose(bool disposing)
