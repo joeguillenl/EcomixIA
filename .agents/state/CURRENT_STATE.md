@@ -1,6 +1,6 @@
 # Estado actual de EcoMix IA
 
-**4 de diciembre de 2026, hora de Lima.** Base MVC `master` en `e65a7f2`. Piloto Resend implementado localmente en `feat/ecomix-resend-email`, sobre ese commit. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#email-h01-b--piloto-local-de-resend)
+**4 de diciembre de 2026, hora de Lima.** Base MVC `master` en `e65a7f2`. Piloto Resend en `feat/ecomix-resend-email` en `86f9fd8`. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#email-h02-a--certificación-real-restringida)
 
 ## Operación en Azure
 
@@ -13,7 +13,7 @@
 
 1. **AUTH-H01 · Completado.** Acceso personal del administrador y alta auditada de las dos cuentas demo certificados en Azure. Las credenciales individuales quedaron en Credential Manager para uso manual del operador. [Traspaso](HANDOFF.md#auth-h01-c--alta-y-certificación-en-azure)
 2. **H02-A4-C-R · Recuperación local certificada.** GitLab queda descartado. La recuperación en Azure se reserva para contingencia bajo demanda. H02-A4-C2 sigue **NO APTO** mientras se completa la ventana de observación inicial de 24 horas de ACR, hasta el 5 de diciembre a las 00:31 de Lima. [Próxima tarea](NEXT_TASK.md)
-3. **EMAIL-H01/H02 · Piloto local implementado.** EMAIL-H01-B obtuvo 45 comprobaciones aprobadas con transporte simulado e IIS Express sobre LocalDB aislada. Las guardas públicas están desactivadas por defecto. EMAIL-H02-A queda pendiente de autorizar y ejecutar para la entrega real de piloto. La habilitación pública requiere un dominio verificado y su propia certificación. [Dictamen](HANDOFF.md#email-h01-b--piloto-local-de-resend)
+3. **EMAIL-H02-A · Piloto real certificado.** Resend aceptó dos correos al único destinatario autorizado. La recepción y el uso de ambos enlaces se verificaron en HTTPS local tras reiniciar IIS Express. Se reutilizaron las 45 comprobaciones de EMAIL-H01-B. Queda pendiente prevenir el registro de URLs con tokens en los logs de diagnóstico. La habilitación pública requiere un dominio verificado, autorización y certificación propias. [Dictamen](HANDOFF.md#email-h02-a--certificación-real-restringida)
 4. **DEPLOY-H05/H01-B3-B · Certificación funcional.** Reutilizar el cierre DEPLOY-H04 y las pruebas locales. Certificar roles, flujos y aislamiento por propietario con cuentas de ensayo autorizadas. La inferencia real requiere autorización expresa. [Certificación previa](HANDOFF.md#deploy-h04-rec)
 5. **SIM-H01–H04 · Rediseño visual del simulador.** Partir de la vista actual y conservar el contrato ML y los comportamientos certificados. [Simulador](../../Views/Mezclas/Simulador.cshtml)
 6. **LLM-H01–H03 · Recomendaciones inteligentes.** Definir el alcance y validar con datos de ensayo antes de integrar un proveedor o realizar llamadas con posible costo.

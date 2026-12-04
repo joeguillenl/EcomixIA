@@ -1,5 +1,20 @@
 # Traspaso de sesión
 
+## EMAIL-H02-A · Certificación real restringida
+
+**4 de diciembre de 2026, hora de Lima. Dictamen.** **APTO para el alcance restringido de EMAIL-H02-A.** Ejecutado sobre `feat/ecomix-resend-email` (`86f9fd8`) en una copia local con IIS Express, HTTPS y LocalDB desechable. Solo se habilitó el permiso local de ensayo. Se reutilizaron las 45 comprobaciones de EMAIL-H01-B sin repetir la suite.
+
+- **Entrega y tokens.** Resend aceptó exactamente dos mensajes para el único destinatario del preset privado. El uso de los enlaces del buzón en la copia local acreditó la recepción. La cuenta quedó habilitada, pendiente de confirmación y con rol exclusivo `Registrado` tras el alta. Se reinició IIS Express antes de aplicar cada enlace. La activación y el restablecimiento funcionaron. El usuario inició sesión con la nueva contraseña. La comprobación de un solo uso se conserva del ensayo previo.
+- **Auditoría.** Un evento exitoso por alta, confirmación, solicitud de recuperación, restablecimiento e inicio de sesión. Los detalles de auditoría se comprobaron en busca de URLs con token y encabezados Bearer. La salida diagnóstica local de IIS Express incluyó URLs con token en archivos temporales de acceso restringido. Se eliminaron con la copia local.
+- **Pendiente de correo.** Evitar que IIS Express y los recolectores de diagnóstico registren las cadenas de consulta de los enlaces de confirmación y recuperación. Verificar con un token de ensayo que los logs conserven la ruta y el estado HTTP y omitan el valor del token.
+- **Cierre.** Se detuvo IIS Express y se retiraron la base desechable, la configuración privada temporal y la copia de trabajo del piloto. El checkpoint consolida las tres notas de continuidad sobre el código certificado en `86f9fd8`. La revisión fue documental. El pendiente inmediato vuelve a ser la observación de ACR. [Próxima tarea](NEXT_TASK.md)
+
+## SESSION-NEXT · Continuidad
+
+**4 de diciembre de 2026, hora de Lima.** Se comprobó MVC `master` en `e65a7f2` y el árbol limpio de `feat/ecomix-resend-email` en `86f9fd8` antes de registrar esta nota. En ML, `main` y la referencia local `origin/main` coinciden en `e3397ea`. El estado del árbol de ML quedó sin verificar por permisos. Se reutilizaron las certificaciones vigentes. La sesión se limitó a Git y a la documentación local, sin repetir pruebas, consultar Azure ni enviar correos.
+
+**Pendiente registrado al cierre de esa sesión.** Evaluar las métricas de la ventana completa de ACR desde el 5 de diciembre a las 00:31 de Lima. H02-A4-C2 seguía NO APTO para retiro. La proyección conservadora registrada era USD 10,08 frente al techo acumulado de USD 17,00. EMAIL-H02-A seguía pendiente de autorización para el envío real restringido y contaba con el aval de las 45 comprobaciones locales. `86f9fd8` era el punto de recuperación. [Próxima tarea](NEXT_TASK.md)
+
 ## EMAIL-H01-B · Checkpoint
 
 **4 de diciembre de 2026, hora de Lima.** Checkpoint de código y continuidad en la rama feat/ecomix-resend-email, desde e65a7f2. Se conserva la certificación del ensayo local. EMAIL-H02-A sigue pendiente de autorización para el piloto real. H02-A4-C2 sigue pendiente del cierre de la ventana de observación de ACR. [Próxima tarea](NEXT_TASK.md)
