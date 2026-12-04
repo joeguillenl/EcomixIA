@@ -6,6 +6,7 @@ using System.Net.Mail;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Web;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -97,7 +98,9 @@ namespace EcomixIA.Services
                     sender = new { name = _fromName, email = _fromAddress },
                     to = new[] { new { email = toEmail.Trim() } },
                     subject,
-                    htmlContent = bodyHtml
+                    // Solo texto: Brevo reescribe los <a href> del HTML con su redirector de clics,
+                    // lo que expondría los tokens de cuenta (BREVO-H03-A).
+                    textContent = ToPlainText(bodyHtml)
                 };
 
                 using (var request = new HttpRequestMessage(HttpMethod.Post, BrevoEndpoint))
@@ -143,6 +146,44 @@ namespace EcomixIA.Services
                 Trace.WriteLine($"[BrevoSender] Envío no confirmado. {ex.GetType().Name}.");
                 return EmailDeliveryResult.Failed("No se pudo confirmar el envío de correo.", ProviderName, transient);
             }
+        }
+
+        private static readonly Regex AnchorPattern = new Regex(
+            @"<a\b[^>]*?\bhref\s*=\s*""([^""]*)""[^>]*>(.*?)</a>",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        private static readonly Regex BreakPattern = new Regex(
+            @"<br\s*/?>|</(p|div|li|h[1-6])\s*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex TagPattern = new Regex(@"<[^>]+>", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Convierte el cuerpo HTML de Identity en texto plano y deja cada enlace como URL literal.
+        /// </summary>
+        internal static string ToPlainText(string html)
+        {
+            if (string.IsNullOrEmpty(html))
+            {
+                return string.Empty;
+            }
+
+            string text = AnchorPattern.Replace(html, m =>
+            {
+                string url = HttpUtility.HtmlDecode(m.Groups[1].Value).Trim();
+                string label = HttpUtility.HtmlDecode(TagPattern.Replace(m.Groups[2].Value, string.Empty)).Trim();
+                return string.IsNullOrEmpty(label) ? "\n" + url + "\n" : label + ":\n" + url + "\n";
+            });
+            text = BreakPattern.Replace(text, "\n");
+            text = HttpUtility.HtmlDecode(TagPattern.Replace(text, string.Empty));
+
+            var builder = new StringBuilder();
+            foreach (var raw in text.Replace("\r", string.Empty).Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length > 0)
+                {
+                    builder.Append(line).Append("\n\n");
+                }
+            }
+            return builder.ToString().Trim();
         }
 
         private static bool IsProviderSandboxSender(string address)

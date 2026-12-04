@@ -17,6 +17,7 @@ foreach ($dll in 'Newtonsoft.Json.dll', 'EntityFramework.dll', 'EntityFramework.
 }
 Add-Type -AssemblyName System.Net.Http
 Add-Type -AssemblyName System.Configuration
+Add-Type -AssemblyName System.Web
 
 Add-Type -ReferencedAssemblies 'System.Net.Http' -Path (Join-Path $PSScriptRoot 'BrevoMockHandler.cs')
 $passed = 0
@@ -58,7 +59,8 @@ $json = if ($h.LastBody) { $h.LastBody | ConvertFrom-Json } else { $null }
 Check 'BRV-01 POST único a https://api.brevo.com/v3/smtp/email' ($h.Calls -eq 1 -and $h.LastMethod.Method -eq 'POST' -and $h.LastUri.AbsoluteUri -eq 'https://api.brevo.com/v3/smtp/email')
 Check 'BRV-02 Cabecera api-key sin Authorization Bearer' ($h.LastApiKey -eq $apiKey -and -not $h.LastHasAuthorization)
 Check 'BRV-03 Accept y Content-Type JSON' ($h.LastAccept -eq 'application/json' -and $h.LastContentType -eq 'application/json')
-Check 'BRV-04 Cuerpo sender/to/subject/htmlContent' ($json.sender.email -eq $from -and $json.sender.name -eq 'EcoMix IA' -and $json.to.Count -eq 1 -and $json.to[0].email -eq $to -and $json.subject -eq 'Confirma tu cuenta' -and $json.htmlContent -eq $html) $h.LastBody
+Check 'BRV-04 Cuerpo sender/to/subject/textContent' ($json.sender.email -eq $from -and $json.sender.name -eq 'EcoMix IA' -and $json.to.Count -eq 1 -and $json.to[0].email -eq $to -and $json.subject -eq 'Confirma tu cuenta' -and $json.textContent -eq "Confirma tu cuenta: enlace:`n`nhttps://localhost:44357/Account/ConfirmEmail#code=$token") $h.LastBody
+Check 'BRV-04b Sin htmlContent ni etiquetas (BREVO-H03-A2)' ($null -eq $json.htmlContent -and $json.textContent -notmatch '<|href')
 Check 'BRV-05 Sin campos de Resend (from/html)' ($null -eq $json.from -and $null -eq $json.html)
 
 Write-Host "`n--- 8.2 Aceptación ---" -ForegroundColor DarkCyan
@@ -120,6 +122,17 @@ Check 'BRV-29 SendEmailAsync lanza sin exponer la clave' $threw
 Write-Host "`n--- 8.5 Registros saneados ---" -ForegroundColor DarkCyan
 $log = $trace.ToString()
 Check 'BRV-30 Trace sin clave, token ni cuerpo' ($log.Length -gt 0 -and $log -notmatch [regex]::Escape($apiKey) -and $log -notmatch $token -and $log -notmatch 'href' -and $log -notmatch 'detalle del proveedor' -and $log -notmatch 'evil.example')
+
+Write-Host "`n--- 8.5b Texto plano de Identity (BREVO-H03-A2) ---" -ForegroundColor DarkCyan
+$conv = [EcomixIA.Services.BrevoTransactionalEmailSender].GetMethod('ToPlainText', [Reflection.BindingFlags]'NonPublic,Static')
+$idCode = 'CfDJ8+a/b==&x'
+$link = 'https://localhost:44357/Account/ConfirmEmail#code=' + [Uri]::EscapeDataString($idCode) + '&userId=' + [Uri]::EscapeDataString('0f1e-2d3c')
+$identityHtml = '<p>Bienvenido a EcoMix IA.</p><p>Para activar su cuenta, haga clic:</p><p><a href="' + [System.Web.HttpUtility]::HtmlAttributeEncode($link) + '">Confirmar mi cuenta</a></p><p>Este enlace es válido por 24 horas.</p>'
+$plain = $conv.Invoke($null, @($identityHtml))
+$urlLine = ($plain -split "`n" | Where-Object { $_ -like 'https://*' })
+Check 'BRV-45 URL con fragmento íntegra tras HtmlAttributeEncode' ($urlLine -eq $link) $plain
+Check 'BRV-46 Texto legible sin etiquetas y en párrafos' ($plain -match '^Bienvenido a EcoMix IA\.' -and $plain -match 'Confirmar mi cuenta:' -and $plain -match 'válido por 24 horas\.$' -and $plain -notmatch '<')
+Check 'BRV-47 Cuerpo vacío produce texto vacío' ($conv.Invoke($null, @('')) -eq '')
 
 Write-Host "`n--- 8.6 Fábrica y guardas ---" -ForegroundColor DarkCyan
 # Cada caso carga un archivo de configuración temporal propio y reinicia ConfigurationManager.
