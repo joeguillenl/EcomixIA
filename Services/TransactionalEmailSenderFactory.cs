@@ -20,6 +20,13 @@ namespace EcomixIA.Services
         public static bool IsRealDeliveryConfigured()
         {
             string provider = ConfigurationManager.AppSettings["EcoMix:EmailProvider"];
+            if (string.Equals(provider, BrevoTransactionalEmailSender.ProviderName, StringComparison.OrdinalIgnoreCase))
+            {
+                return new BrevoTransactionalEmailSender().CanSendWithBrevo
+                    && (_customSender == null || (_customSender is BrevoTransactionalEmailSender brevoSender
+                        && brevoSender.CanSendWithBrevo));
+            }
+
             return string.Equals(provider, "HttpApi", StringComparison.OrdinalIgnoreCase)
                 && new HttpApiTransactionalEmailSender().CanSendWithResend
                 && (_customSender == null || (_customSender is HttpApiTransactionalEmailSender httpSender
@@ -58,6 +65,11 @@ namespace EcomixIA.Services
             if (string.Equals(provider, "HttpApi", StringComparison.OrdinalIgnoreCase))
             {
                 return new HttpApiTransactionalEmailSender();
+            }
+
+            if (string.Equals(provider, BrevoTransactionalEmailSender.ProviderName, StringComparison.OrdinalIgnoreCase))
+            {
+                return new BrevoTransactionalEmailSender();
             }
 
             // Proveedor predeterminado para desarrollo, CI y pruebas locales (D-03)
