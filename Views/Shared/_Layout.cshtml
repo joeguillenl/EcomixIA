@@ -191,7 +191,10 @@
     </main>
 
     <!-- Bootstrap 5 JavaScript Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @if (ViewBag.SensitiveAccountPage != true)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    }
 
     <!-- Renderizado condicional de scripts por vista -->
     @RenderSection("scripts", required: false)

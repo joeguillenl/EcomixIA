@@ -190,6 +190,7 @@
     <Content Include="Content\images\carousel\02-materiales-sostenibles.webp" />
     <Content Include="Content\images\carousel\03-resistencia-concreto.webp" />
     <Content Include="Content\images\carousel\README.md" />
+    <Content Include="Scripts\account-token.js" />
     <Content Include="Views\Account\ConfirmEmail.cshtml" />
     <Content Include="Views\Account\ConfirmEmailError.cshtml" />
     <Content Include="Views\Account\ConfirmEmailSuccess.cshtml" />

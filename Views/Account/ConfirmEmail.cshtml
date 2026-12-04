@@ -8,14 +8,20 @@
         <div class="card shadow-sm border-0 text-center p-4">
             <div class="card-body">
                 <h1 class="h3 fw-bold mb-3">Confirmar correo electrónico</h1>
-                @using (Html.BeginForm("ConfirmEmail", "Account", new { userId = (string)null, code = (string)null }, FormMethod.Post, null))
+                @using (Html.BeginForm("ConfirmEmail", "Account", new { userId = (string)null, code = (string)null }, FormMethod.Post, new { id = "account-token-form" }))
                 {
                     @Html.AntiForgeryToken()
                     @Html.HiddenFor(model => model.UserId)
                     @Html.HiddenFor(model => model.Code)
-                    <button type="submit" class="btn btn-primary">Confirmar mi correo</button>
+                    <p id="account-token-error" class="text-danger" role="alert" hidden>Abre el enlace completo desde el correo en un navegador con JavaScript habilitado.</p>
+                    <noscript><p class="text-secondary">Los enlaces nuevos requieren JavaScript.</p></noscript>
+                    <button type="submit" class="btn btn-primary" disabled="@(string.IsNullOrWhiteSpace(Model.Code))">Confirmar mi correo</button>
                 }
             </div>
         </div>
     </div>
 </div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/account-token.js")"></script>
+}

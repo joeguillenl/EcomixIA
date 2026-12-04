@@ -1,6 +1,6 @@
 # Estado actual de EcoMix IA
 
-**4 de diciembre de 2026, hora de Lima.** Base MVC `master` en `e65a7f2`. Piloto Resend implementado localmente en `feat/ecomix-resend-email`, sobre ese commit. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#email-h01-b--piloto-local-de-resend)
+**4 de diciembre de 2026, hora de Lima.** MVC `master` local y `origin/master` en `eab582d`. La evidencia de Resend de `feat/ecomix-resend-email` (`1e64b67`) se incorporó a los tres documentos de continuidad. El endurecimiento EMAIL-H02-B queda local sobre esa base. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#email-h02-b--preparación-de-publicación)
 
 ## Operación en Azure
 
@@ -12,8 +12,8 @@
 ## Prioridades de continuidad
 
 1. **AUTH-H01 · Completado.** Acceso personal del administrador y alta auditada de las dos cuentas demo certificados en Azure. Las credenciales individuales quedaron en Credential Manager para uso manual del operador. [Traspaso](HANDOFF.md#auth-h01-c--alta-y-certificación-en-azure)
-2. **H02-A4-C-R · Recuperación local certificada.** GitLab queda descartado. La recuperación en Azure se reserva para contingencia bajo demanda. H02-A4-C2 sigue **NO APTO** mientras se completa la ventana de observación inicial de 24 horas de ACR, hasta el 5 de diciembre a las 00:31 de Lima. [Próxima tarea](NEXT_TASK.md)
-3. **EMAIL-H01/H02 · Piloto local implementado.** EMAIL-H01-B obtuvo 45 comprobaciones aprobadas con transporte simulado e IIS Express sobre LocalDB aislada. Las guardas públicas están desactivadas por defecto. EMAIL-H02-A queda pendiente de autorizar y ejecutar para la entrega real de piloto. La habilitación pública requiere un dominio verificado y su propia certificación. [Dictamen](HANDOFF.md#email-h01-b--piloto-local-de-resend)
+2. **EMAIL-H02-B · Release preparado.** **APTO** para publicar con correo simulado y flujos públicos bloqueados, previa autorización. Los enlaces nuevos llevan el token en el fragmento y el lanzador local conserva solo ruta y estado HTTP en W3C. Se reutilizaron las 45 comprobaciones de EMAIL-H01-B y los dos envíos del piloto. La activación pública de Resend sigue **NO APTA** sin dominio verificado. [Dictamen](HANDOFF.md#email-h02-b--preparación-de-publicación) · [Próxima tarea](NEXT_TASK.md)
+3. **H02-A4-C2 · Infraestructura independiente.** H02-A4-C-R certificó la recuperación local. El retiro de ACR sigue **NO APTO** hasta evaluar Azure Monitor sobre la ventana completa, cuya primera lectura de cierre corresponde al 5 de diciembre a las 00:31 de Lima. El retiro requiere autorización propia. [Ensayo y criterios](HANDOFF.md#h02-a4-c-r--recuperación-local-certificada)
 4. **DEPLOY-H05/H01-B3-B · Certificación funcional.** Reutilizar el cierre DEPLOY-H04 y las pruebas locales. Certificar roles, flujos y aislamiento por propietario con cuentas de ensayo autorizadas. La inferencia real requiere autorización expresa. [Certificación previa](HANDOFF.md#deploy-h04-rec)
 5. **SIM-H01–H04 · Rediseño visual del simulador.** Partir de la vista actual y conservar el contrato ML y los comportamientos certificados. [Simulador](../../Views/Mezclas/Simulador.cshtml)
 6. **LLM-H01–H03 · Recomendaciones inteligentes.** Definir el alcance y validar con datos de ensayo antes de integrar un proveedor o realizar llamadas con posible costo.

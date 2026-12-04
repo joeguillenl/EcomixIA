@@ -118,26 +118,37 @@ namespace EcomixIA.Controllers
                 && TransactionalEmailSenderFactory.IsPilotRecipientAllowed(email);
         }
 
+        private bool CanConfirmEmail()
+        {
+            var context = DbContext;
+            return _safetyGate.IsRegistrationAllowed(context, out _)
+                || _safetyGate.IsPublicRecoveryAllowed(context, out _);
+        }
+
         private string AccountLink(string action, string code, string userId = null)
         {
-            var routeValues = new { userId, code };
-            string path = Url?.Action(action, "Account", routeValues)
-                ?? $"/Account/{action}?code={Uri.EscapeDataString(code)}"
-                    + (userId == null ? string.Empty : $"&userId={Uri.EscapeDataString(userId)}");
+            string path = Url?.Action(action, "Account") ?? $"/Account/{action}";
             var origin = RegistrationSafetyGate.CanonicalAccountOrigin();
             string link = origin == null
-                ? Url?.Action(action, "Account", routeValues, protocol: RequestScheme) ?? path
+                ? Url?.Action(action, "Account", routeValues: null, protocol: RequestScheme) ?? path
                 : origin.GetLeftPart(UriPartial.Authority) + path;
-            return HttpUtility.HtmlAttributeEncode(link);
+            string fragment = $"#code={Uri.EscapeDataString(code)}";
+            if (userId != null)
+            {
+                fragment += $"&userId={Uri.EscapeDataString(userId)}";
+            }
+            return HttpUtility.HtmlAttributeEncode(link + fragment);
         }
 
         private void ProtectTokenPage()
         {
+            ViewBag.SensitiveAccountPage = true;
             var response = HttpContext?.Response;
             if (response != null)
             {
                 response.Cache.SetNoStore();
                 response.Headers["Referrer-Policy"] = "no-referrer";
+                response.Headers["Content-Security-Policy"] = "script-src 'self'; form-action 'self'; base-uri 'none'";
             }
         }
 
@@ -398,7 +409,8 @@ namespace EcomixIA.Controllers
         public ActionResult ConfirmEmail(string userId, string code)
         {
             ProtectTokenPage();
-            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(code))
+            if (!CanConfirmEmail()
+                || string.IsNullOrWhiteSpace(userId) != string.IsNullOrWhiteSpace(code))
             {
                 return View("ConfirmEmailError");
             }
@@ -413,8 +425,7 @@ namespace EcomixIA.Controllers
         public async Task<ActionResult> ConfirmEmailPost(ConfirmEmailViewModel model)
         {
             ProtectTokenPage();
-            if (!ModelState.IsValid || (HttpApiTransactionalEmailSender.IsPilotEnabled
-                && !_safetyGate.IsRegistrationAllowed(DbContext, out _)))
+            if (!ModelState.IsValid || !CanConfirmEmail())
             {
                 return View("ConfirmEmailError");
             }
@@ -548,12 +559,6 @@ namespace EcomixIA.Controllers
                 ViewBag.DenialReason = denialReason;
                 return View("RecoveryDisabled");
             }
-            if (string.IsNullOrWhiteSpace(code))
-            {
-                ViewBag.ErrorMessage = "El enlace de restablecimiento de contraseña está incompleto o el token no es válido.";
-                return View("ConfirmEmailError");
-            }
-
             return View(new ResetPasswordViewModel { Code = code });
         }
 
