@@ -1,5 +1,69 @@
 # Traspaso de sesión
 
+## SIM-H02 · Implementación visual validada en local
+
+**4 de diciembre de 2026, hora de Lima. Dictamen APTO para revisión visual en SIM-H03.** Checkpoint de `feat/ecomix-simulador-ux` sobre `c2dade1`. El único archivo funcional modificado es [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml). Se incorporaron el contexto fuera del formulario, las probetas a escala común, la comparación a 28 días, los avisos de estado accesibles, la referencia de seguimiento y el apartado informativo para LLM.
+
+- **Verificación final: 13 PASS, 0 FAIL.** En Chrome con IIS Express, D05 y D06 dieron **97,3 %** y **105,0 %** de una meta ilustrativa de 32 MPa. Se comprobaron teclado, móvil, cambio de meta sin reenvío, predicción nula, cero válido y descarte de una respuesta obsoleta. Pasaron la validación local HTTP `400`, el rechazo `422`, el timeout `504`, la precarga propia, el bloqueo de la ajena y el POST tradicional.
+- **Contrato y seguridad.** Se cotejó el `FormData` original, los siete campos ML y una referencia de auditoría por cada una de las siete llamadas al mock de loopback. El `422` mostró un diagnóstico saneado y el `504` habilitó un reintento manual sin duplicar solicitudes. Las advertencias D06 del mock son informativas de ensayo. Se usó Bootstrap 5.3.3 local y se bloquearon los recursos externos durante la prueba. La base LocalDB desechable se retiró.
+- **Capturas.** [D05 escritorio](../../obj/SIM-H02/capturas/01-D05-escritorio.png) · [D06 escritorio](../../obj/SIM-H02/capturas/02-D06-escritorio.png) · [D06 móvil](../../obj/SIM-H02/capturas/03-D06-movil.png) · [Error 422](../../obj/SIM-H02/capturas/04-error-422.png).
+- **Continuidad.** El checkpoint consolida la vista y los tres documentos en la rama del simulador. Las capturas, los temporales y el informe generado permanecen excluidos de Git. Se conservan el correo `Simulated`, los pendientes de DEPLOY-H05 y H01-B3-B, y el retiro de ACR como tarea independiente. [Pendientes previos](#deploy-h05--cierre-documental-de-certificación-funcional) · [Próxima tarea](NEXT_TASK.md)
+
+## SIM-H01 · Diseño del simulador
+
+**4 de diciembre de 2026, hora de Lima.** Diseño documentado en `feat/ecomix-simulador-ux`, creada desde `master` en `c2dade1`. Se conservó el cierre local de DEPLOY-H05. SIM-H02 queda pendiente de autorización. La revisión fue documental, sin llamadas externas, commit ni push.
+
+### Propuesta visual
+
+Boceto de escritorio con el caso D05 y una meta ilustrativa de 32 MPa. En móvil se apilan configuración, resultados, advertencias y trazabilidad.
+
+```text
+Configuración                           Resistencia estimada
+Meta a 28 días  [32 MPa]                ╭──────╮  7 días     ╭──────╮  28 días
+Finalidad       [Por definir ▾]         │ ▒▒▒▒ │  21,96 MPa  │ ▓▓▓▓ │  31,15 MPa
+Prioridad       [Equilibrio ▾]           ╰──────╯              ╰──────╯  ─ Meta 32
+Presets y siete materiales                                  97,3 % de la meta
+Totales y relaciones de entrada                             −0,85 MPa · Por debajo
+[Simular resistencia]                    Advertencias técnicas y ratios
+                                         Trazabilidad ▸  Recomendaciones futuras ▸
+```
+
+- **Contexto de evaluación.** Meta opcional en MPa, vacía al inicio. Finalidad propuesta `Por definir`, `Elemento estructural`, `Elemento no estructural` o `Ensayo académico`. Prioridad `Resistencia`, `Sostenibilidad`, `Economía` o `Equilibrio`, con `Equilibrio` inicial. Finalidad y prioridad describen el contexto. La finalidad seleccionada no acredita aptitud estructural. Colocar estos controles fuera de `#formSimulador`. Cambiarlos conserva la dosificación, el resultado y el contrato ML. Si la meta informada es inválida, mostrar el error junto al campo y omitir la comparación. La simulación de una mezcla válida permanece disponible.
+- **Probetas.** Dos siluetas cilíndricas con escala común, lectura equivalente en texto y los colores de la vista actual. La guía del objetivo aparece solo en la probeta de 28 días. Mostrar `100 × resistencia estimada a 28 días / meta` con un decimal y la brecha `resistencia estimada − meta` con dos decimales en MPa. Decidir `Por debajo`, `En el objetivo` o `Por encima` antes de redondear. Sin meta válida o predicción de 28 días disponible, omitir el porcentaje. Conservar `No disponible` para valores nulos. Mantener el aviso de uso orientativo.
+- **Advertencias y recomendaciones.** Mostrar extrapolaciones y avisos tecnológicos según código y severidad, con mensaje, campo y límite de referencia cuando lleguen en la respuesta. El estado respecto a la meta aparece junto a la probeta y las advertencias originales conservan su severidad. Reservar al final `Recomendaciones futuras` como apartado informativo para LLM, sin controles de ejecución.
+- **Estados.** Entrada con guía para simular, carga con botón bloqueado, resultado con probetas y detalle, y error con el mensaje seguro vigente. Ocultar resultados de una dosificación anterior al cambiar materiales, iniciar otra simulación o recibir un error. Conservar en el detalle los ratios, latencia, modelo, fecha y `requestId` cuando el flujo lo devuelve.
+
+| Caso archivado | 7 días | 28 días | Meta ilustrativa de 32 MPa | Advertencias |
+| --- | ---: | ---: | --- | --- |
+| D05 convencional | 21,96 MPa | 31,15 MPa | 97,3 % · −0,85 MPa | 0 avisos ACI registrados |
+| D06 ecológico | 25,98 MPa | 33,61 MPa | 105,0 % · +1,61 MPa | Dos avisos informativos |
+
+[Casos D05 y D06 archivados](../../docs/MATRIZ_EVIDENCIAS_PRESENTACION.md#1-matriz-integral-de-trazabilidad)
+
+### Archivos afectados y contrato
+
+- **Implementación prevista en SIM-H02.** `Views/Mezclas/Simulador.cshtml` concentra el formulario, los estilos, el gráfico, el renderizado Razor y el JavaScript AJAX. Incorporar allí el contexto y reutilizar el panel de resultados, advertencias y errores. [Vista](../../Views/Mezclas/Simulador.cshtml)
+- **Referencias de verificación.** `MezclasController.cs`, `SimuladorDosificacionViewModel.cs`, `ConcretePredictionRequestDto.cs`, `PredictionResponseDto.cs` y `EcoMixMlClientService.cs` quedan fuera del cambio previsto. El POST tradicional y `SimularAjax` conservan antifalsificación y validación. El DTO envía solo cemento, escoria, ceniza, agua, superplastificante y agregados grueso y fino. AJAX conserva `success`, `requestId`, `latencyMs`, predicciones, ratios, advertencias, metadatos y sus campos de error. El POST tradicional conserva los resultados y errores del servidor aun sin comparación local. [Controlador](../../Controllers/MezclasController.cs#L519) · [Validaciones](../../Models/ViewModels/SimuladorDosificacionViewModel.cs) · [Solicitud](../../Models/Dtos/ConcretePredictionRequestDto.cs) · [Respuesta](../../Models/Dtos/PredictionResponseDto.cs)
+
+### Criterios de aceptación para SIM-H02
+
+1. Con datos D05 y D06 archivados, una meta de 32 MPa da exactamente los porcentajes y brechas presentados. Cambiar meta, finalidad o prioridad recalcula o actualiza el contexto sin solicitud adicional. Meta vacía, cero, negativa o no finita y predicción nula quedan sin comparación. Una predicción válida de cero conserva su valor.
+2. Los tres controles de contexto están etiquetados y fuera del formulario que se serializa. En una captura local del envío, `FormData` conserva sus campos originales y la solicitud ML mantiene los siete componentes. Seguir admitiendo presets, precarga de mezclas propias y el POST sin JavaScript.
+3. Validar en escritorio y móvil con teclado. Las probetas se leen con texto etiquetado en MPa, el objetivo se distingue de las predicciones y la posición respecto a la meta se entiende sin depender del color. Carga, resultado y error se anuncian de forma accesible.
+4. Con respuestas simuladas, la dosificación inválida conserva los errores de campo. HTTP `422` y `504` muestran el diagnóstico saneado y la referencia disponible, liberan el botón, limpian el resultado anterior y no provocan reintentos. Advertencias y errores se renderizan como texto. El apartado LLM permanece informativo.
+
+Se conservan los pendientes documentales de DEPLOY-H05 y H01-B3-B, Resend desactivado y el retiro de ACR como tarea independiente. [Dictamen y pendientes previos](#deploy-h05--cierre-documental-de-certificación-funcional) · [SIM-H02](NEXT_TASK.md)
+
+## DEPLOY-H05 · Cierre documental de certificación funcional
+
+**4 de diciembre de 2026, hora de Lima. Dictamen APTO para iniciar SIM-H01.** Revisión documental sobre `master` (`c2dade1`). La evidencia acumulada respalda el rediseño visual con datos archivados. Las tres notas de continuidad quedan locales, sin commit ni push.
+
+- **Publicación, roles y aislamiento.** DEPLOY-H04-REC acredita el acceso inicial y el firewall acotado al App Service. AUTH-H01-C acredita los roles, el aislamiento entre las dos cuentas demo en Azure y la limpieza de sus mezclas de ensayo. EMAIL-H02-C verificó el Release activo, HTTPS, login por rol, Azure SQL Free con `AutoPause` y cinco rutas públicas cerradas con correo `Simulated`. El CRUD de mezclas conserva los seis casos aprobados en QA aislada de H01-B2-B. [DEPLOY-H04-REC](#deploy-h04-rec) · [AUTH-H01-C](#auth-h01-c--alta-y-certificación-en-azure) · [EMAIL-H02-C](#email-h02-c--publicación-controlada) · [CRUD en QA](#crud-de-mezclas-en-qa)
+- **Inferencia real ya acreditada.** Los casos históricos D05 y D06 devolvieron HTTP `200` desde Azure. A 7 y 28 días, el convencional mostró **21,96 y 31,15 MPa** y el ecológico **25,98 y 33,61 MPa**, respectivamente. D07 registra un rechazo remoto `422` histórico. H01-C0 y H01-C0-S verificaron con mocks la correlación, el saneamiento y una sola petición en timeout `504`. [Matriz de inferencias D05–D07](../../docs/MATRIZ_EVIDENCIAS_PRESENTACION.md#1-matriz-integral-de-trazabilidad) · [Regresión con mocks](#regresión-ml-con-mocks)
+- **Pendiente de DEPLOY-H05.** La evidencia del ciclo CRUD completo desde la interfaz corresponde a QA. Falta documentar los pasos del ciclo que aún queden fuera de la evidencia del App Service y el primer acceso con Azure SQL en frío. [Criterios de aceptación del MVP](#procedimiento-de-migración-y-publicación)
+- **Pendiente de H01-B3-B.** Vincular la latencia de arranque en frío con una inferencia del simulador y el `requestId` con su auditoría. Para el rechazo o timeout en la revisión desplegada falta evidencia de extremo a extremo sobre una sola solicitud y diagnóstico saneado. Recuperar registros existentes si están disponibles. Una nueva prueba real requiere autorización expresa.
+- **Infraestructura independiente.** H02-A4-C2 conserva el cierre de observación de Azure Monitor desde el 5 de diciembre a las 00:31 de Lima. Verificar pulls totales y exitosos en la ventana completa, ampliarla si hay actividad, huecos o ciclos más largos, y revalidar estabilidad de GHCR, vigencia del PAT, acceso a ambas copias del mismo disco y presupuesto de USD 17,00. El retiro de ACR requiere dictamen, reversión y autorización específica. [Recuperación y observación de ACR](#h02-a4-c-r--recuperación-local-certificada)
+
 ## EMAIL-H02-C · Publicación controlada
 
 **4 de diciembre de 2026, hora de Lima. Dictamen APTO.** Se publicó y verificó el Release en `ecomixia-web`, App Service Windows F1, con correo `Simulated` y los flujos públicos cerrados. Se reutilizaron las 45 comprobaciones de EMAIL-H01-B, los dos envíos certificados de EMAIL-H02-A y las verificaciones locales de EMAIL-H02-B.
@@ -435,6 +499,8 @@ El paso inmediato queda suspendido en [NEXT_TASK](NEXT_TASK.md).
 - **Ejecución:** cero llamadas al endpoint ML y cero cambios en ACA. El respaldo previo sigue como evidencia de H02-REC. Quedan pendientes un respaldo actualizado y la prueba aislada.
 - **Cierre local:** `4b91c6d` es el último commit. Los cambios en `CURRENT_STATE.md`, `HANDOFF.md` y `NEXT_TASK.md` quedan pendientes de revisión. [Siguiente tarea](NEXT_TASK.md)
 
+#### Regresión ML con mocks
+
 **27 de noviembre de 2026 · H01-C0-S.** Sobre `4dfcb07`, [MezclasController.cs](../../Controllers/MezclasController.cs) pasó a generar mensajes HTTP 422 con una lista blanca de campos y texto local.
 
 - **Comprobaciones** `SEC-01` a `SEC-08` con el controlador y el cliente MVC compilados, transporte simulado y ejecución del script de la vista sobre un DOM simulado. `8 PASS`, `0 FAIL`, `0 BLOCKED`. Compilación `Debug|Any CPU` correcta. La prueba no contactó Azure ni abrió conexiones a bases de datos.
@@ -445,6 +511,8 @@ El paso inmediato queda suspendido en [NEXT_TASK](NEXT_TASK.md).
 - **Alcance y cambios** Modificados [EcoMixMlClientService.cs](../../Services/EcoMixMlClientService.cs), [MezclasController.cs](../../Controllers/MezclasController.cs) y [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml) tras diagnosticar en `H01-B3-A` (`5 PASS`, `1 FAIL`) que devolver `HTTP 408` inducía reintento automático del navegador y que `SimularAjax` ocultaba/filtraba detalles externos no saneados.
 - **Comprobaciones** Compilación `Debug|Any CPU` limpia (`0` errores); regresión en navegador contra mock local (`6 PASS`, `0 FAIL`, `0 BLOCKED`: `ML-A02`..`ML-A06` y `ML-C0-01` con exactamente `1` petición al mock en timeout `504` y correlación `requestId` en `AuditEvents`); `Web.config` revertido (`SHA256` verificado), servidores detenidos y bases `EcomixIA`/`EcomixIA_Trial` intactas.
 - **Próximo paso** Revisar la rama `fix/ecomix-h01c0-ml-timeout-errors` y autorizar [H01-B3-B](NEXT_TASK.md) (inferencia controlada en Azure ML) o la integración de la rama en `master`.
+
+#### CRUD de mezclas en QA
 
 **27 de noviembre de 2026 · H01-B2-B.** Validación funcional CRUD de mezclas privadas en navegador real (`http://localhost:58086/`) sobre la base QA aislada `EcomixIA_QA_H01B2`.
 

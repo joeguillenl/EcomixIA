@@ -2,17 +2,17 @@
 @{
     ViewBag.Title = "Simulador IA";
 
-    // Cálculo inicial para renderizado del gráfico SVG en POST tradicional
+    // El POST tradicional también presenta las probetas sin depender de JavaScript.
     decimal? initP7 = Model.Resultado?.Predictions?.Strength7dMpa;
     decimal? initP28 = Model.Resultado?.Predictions?.Strength28dMpa;
-    decimal p7Num = initP7 ?? 0m;
-    decimal p28Num = initP28 ?? 0m;
-    decimal maxScale = Math.Max(50m, Math.Ceiling(Math.Max(p7Num, p28Num) / 10m) * 10m);
-    decimal plotH = 144m; // De y=35 hasta y=179
-    decimal h7Init = (initP7.HasValue && maxScale > 0) ? (initP7.Value / maxScale) * plotH : 0m;
-    decimal h28Init = (initP28.HasValue && maxScale > 0) ? (initP28.Value / maxScale) * plotH : 0m;
-    decimal y7Init = 179m - h7Init;
-    decimal y28Init = 179m - h28Init;
+    var culturaValores = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var culturaDatos = System.Globalization.CultureInfo.InvariantCulture;
+    decimal escalaProbetas = Math.Max(50m, Math.Max(initP7 ?? 0m, initP28 ?? 0m));
+    var probetas = new[]
+    {
+        new { Id = "7d", Dias = 7, Valor = initP7, Clase = "sim-probeta-temprana" },
+        new { Id = "28d", Dias = 28, Valor = initP28, Clase = "sim-probeta-referencia" }
+    };
 }
 
 <style>
@@ -62,6 +62,122 @@
         background-color: #F3E8FF !important;
         color: #7E22CE !important;
         border: 1px solid #E9D5FF !important;
+    }
+    .sim-contexto {
+        min-width: 0;
+        background: #f5faf8;
+        border: 1px solid #d5e6df;
+    }
+    .sim-contexto legend {
+        float: none;
+        width: auto;
+    }
+    .sim-contexto-campos {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+        gap: .75rem;
+    }
+    .sim-contexto-campos > div {
+        min-width: 0;
+    }
+    .sim-probetas {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem;
+    }
+    .sim-probeta {
+        --sim-probeta-color: #0369a1;
+        --sim-probeta-claro: #61add3;
+        min-width: 0;
+        margin: 0;
+        padding: .85rem .4rem;
+        border: 1px solid #dbe5e9;
+        border-radius: .65rem;
+        background: #f8fafc;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+    .sim-probeta-referencia {
+        --sim-probeta-color: #087048;
+        --sim-probeta-claro: #60ad87;
+        background: #f5faf7;
+    }
+    .sim-probeta-grafico {
+        position: relative;
+        width: min(100%, 6.5rem);
+        height: 7.5rem;
+        margin: .85rem auto .75rem;
+    }
+    .sim-probeta-cilindro {
+        position: absolute;
+        inset: 0 1.6rem 0 .25rem;
+        overflow: hidden;
+        border: 1px solid #8597a3;
+        border-radius: 50% / 9%;
+        background: linear-gradient(90deg, #e1e8ec, #f9fcfe 46%, #e1e8ec);
+    }
+    .sim-probeta-cilindro::after {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 18%;
+        border-bottom: 1px solid #8597a3;
+        border-radius: 50%;
+        background: #f4f8fa;
+        content: "";
+    }
+    .sim-probeta-relleno {
+        position: absolute;
+        inset: auto 0 0;
+        background: linear-gradient(90deg, var(--sim-probeta-color), var(--sim-probeta-claro) 46%, var(--sim-probeta-color));
+    }
+    .sim-probeta-marca {
+        position: absolute;
+        right: 0;
+        left: 0;
+        border-top: 2px dashed #263648;
+    }
+    .sim-probeta-marca span {
+        position: absolute;
+        top: .12rem;
+        right: 0;
+        padding: 0 .12rem;
+        background: #f5faf7;
+        color: #263648;
+        font-size: .65rem;
+        font-weight: 700;
+    }
+    .sim-probeta-valor {
+        color: var(--sim-probeta-color);
+        font-size: clamp(1rem, 3vw, 1.65rem);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .sim-comparacion {
+        padding: .85rem 1rem;
+        border: 1px solid #ccd9df;
+        border-radius: .65rem;
+        background: #f8fafc;
+    }
+    .sim-comparacion[data-estado="debajo"] {
+        border-color: #d4a45b;
+        background: #fff8ea;
+        color: #714610;
+    }
+    .sim-comparacion[data-estado="igual"],
+    .sim-comparacion[data-estado="encima"] {
+        border-color: #9bc6ae;
+        background: #edf7ef;
+        color: #225d42;
+    }
+    .sim-detalle {
+        overflow-wrap: anywhere;
+    }
+    .sim-detalle > summary {
+        cursor: pointer;
+    }
+    .sim-detalle > summary:focus-visible {
+        outline: 2px solid #087048;
+        outline-offset: .2rem;
     }
 </style>
 
@@ -117,10 +233,11 @@
     </div>
 </div>
 
+<p id="simAnuncio" class="visually-hidden" role="status" aria-atomic="true"></p>
 <div class="row g-4">
     <!-- Formulario de Dosificación -->
     <div class="col-lg-6">
-        <div class="card shadow-sm border-0 h-100" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
+        <div class="card shadow-sm border-0" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
             <div class="card-header bg-white py-3 border-0 pb-1">
                 <h5 class="card-title mb-0 fw-semibold d-flex align-items-center gap-2 text-dark">
                     <i class="bi bi-sliders text-success" aria-hidden="true"></i>
@@ -128,6 +245,36 @@
                 </h5>
             </div>
             <div class="card-body p-4 pt-2">
+                <fieldset class="sim-contexto rounded-3 p-3 mb-3">
+                    <legend class="small fw-semibold text-dark mb-2">Contexto de evaluación</legend>
+                    <div class="sim-contexto-campos">
+                        <div>
+                            <label for="simMeta28" class="form-label small fw-semibold">Meta a 28 días (MPa)</label>
+                            <input type="number" inputmode="decimal" step="any" id="simMeta28" class="form-control" aria-describedby="simMetaAyuda simMetaError" />
+                            <p id="simMetaAyuda" class="form-text mb-0">Opcional, para comparar la estimación.</p>
+                            <p id="simMetaError" class="small text-danger mt-1 mb-0" hidden>Ingresa una meta mayor que 0 MPa.</p>
+                        </div>
+                        <div>
+                            <label for="simFinalidad" class="form-label small fw-semibold">Finalidad de uso</label>
+                            <select id="simFinalidad" class="form-select">
+                                <option>Por definir</option>
+                                <option>Elemento estructural</option>
+                                <option>Elemento no estructural</option>
+                                <option>Ensayo académico</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="simPrioridad" class="form-label small fw-semibold">Prioridad</label>
+                            <select id="simPrioridad" class="form-select">
+                                <option selected>Equilibrio</option>
+                                <option>Resistencia</option>
+                                <option>Sostenibilidad</option>
+                                <option>Economía</option>
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
+                <noscript><p class="small text-secondary">La comparación de la meta requiere JavaScript.</p></noscript>
                 @using (Html.BeginForm("Simulador", "Mezclas", FormMethod.Post, new { id = "formSimulador" }))
                 {
                     @Html.AntiForgeryToken()
@@ -234,15 +381,10 @@
     </div>
 
     <!-- Panel Derecho: Guía Rápida, Estados y Resultados de Inferencia -->
-    <div class="col-lg-6">
+    <div class="col-lg-6" id="simSalida" aria-busy="false">
         <!-- Guía rápida de componentes (Fase 3 UX) -->
-        <div class="card shadow-sm border-0 mb-3" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
-            <div class="card-header bg-white py-2 px-3 border-0 pb-1">
-                <h6 class="card-title mb-0 fw-semibold d-flex align-items-center gap-2 text-dark" style="font-size: 0.88rem;">
-                    <i class="bi bi-info-circle text-success" aria-hidden="true"></i>
-                    <span>Guía rápida de componentes</span>
-                </h6>
-            </div>
+        <details class="card sim-detalle shadow-sm border-0 mb-3" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
+            <summary class="bg-white fw-semibold small py-2 px-3">Guía rápida de componentes</summary>
             <div class="card-body p-2 pt-0">
                 <div class="table-responsive" style="overflow-x: hidden;">
                     <table class="table table-sm align-middle mb-0" style="font-size: 0.72rem;">
@@ -301,21 +443,13 @@
                     </table>
                 </div>
             </div>
-        </div>
+        </details>
 
         <!-- Estado de Carga / Spinner -->
         <div id="panelCarga" class="card shadow-sm border-0 d-none text-center p-5 justify-content-center align-items-center mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
-            <div class="spinner-border text-success mb-3" style="width: 3.5rem; height: 3.5rem;" role="status">
-                <span class="visually-hidden">Consultando servicio ML...</span>
-            </div>
-            <h5 class="fw-bold mb-2 text-dark">Consultando modelo en Azure ML...</h5>
-            <p class="text-secondary small mb-3" style="max-width: 400px;">
-                Conectando de forma segura con <code>ca-ecomix-inference-api</code> en la región Chile Central.
-            </p>
-            <div class="alert alert-warning py-2 px-3 small border-0 text-start w-100" style="max-width: 420px;">
-                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
-                <strong>Aviso de escala a cero:</strong> Si el contenedor estaba en reposo (0 réplicas), el arranque en frío puede tomar entre 8 y 15 segundos. Las siguientes solicitudes responderán en menos de 400 ms.
-            </div>
+            <div class="spinner-border text-success mb-3" aria-hidden="true"></div>
+            <h5 class="fw-bold mb-2 text-dark">Calculando resistencia estimada</h5>
+            <p class="text-secondary small mb-0">La primera consulta puede tomar más tiempo.</p>
         </div>
 
         <!-- Estado de Error -->
@@ -344,127 +478,50 @@
 
         <!-- Estado de Resultados (Reorganizado estrictamente en 7 secciones H01-C) -->
         <div id="panelResultados" class="card shadow-sm border-0 mb-4 @(Model.Ejecutado ? "" : "d-none")" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div class="card-header bg-white py-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
                 <h5 class="card-title mb-0 fw-semibold text-success d-flex align-items-center gap-2">
                     <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
-                    <span>Resultados de Inferencia ML</span>
+                    <span>Resistencia estimada</span>
                 </h5>
                 <span class="badge text-bg-light border text-secondary" id="badgeLatencia">
                     <i class="bi bi-speedometer2" aria-hidden="true"></i> @(Model.LatenciaMs) ms
                 </span>
             </div>
             <div class="card-body">
-                <!-- 1 y 2. Predicción a 7 y 28 días -->
-                <div class="row g-3 mb-4">
-                    <div class="col-6">
-                        <div class="p-3 rounded-3 border bg-light text-center h-100">
-                            <span class="badge text-bg-secondary mb-2">Curado Temprano</span>
-                            <div class="text-secondary small fw-semibold">Resistencia a 7 días</div>
-                            <div class="display-6 fw-bold text-primary my-1" id="res7d">
-                                @(Model.Resultado?.Predictions?.Strength7dMpa?.ToString("0.00") ?? "--")
+
+                <p id="simContextoResultado" class="small text-secondary mb-3">Finalidad: Por definir · Prioridad: Equilibrio</p>
+                <div id="simProbetas" class="sim-probetas" data-p7="@(initP7?.ToString(culturaDatos))" data-p28="@(initP28?.ToString(culturaDatos))">
+                    @foreach (var probeta in probetas)
+                    {
+                        var altura = Math.Max(0m, probeta.Valor ?? 0m) / escalaProbetas * 100m;
+                        <figure class="sim-probeta @probeta.Clase">
+                            <figcaption class="fw-semibold small">A @probeta.Dias días</figcaption>
+                            <div class="sim-probeta-grafico" aria-hidden="true">
+                                <div class="sim-probeta-cilindro">
+                                    <div id="simRelleno@(probeta.Id)" class="sim-probeta-relleno" style="height: @(altura.ToString("0.##", culturaDatos))%"></div>
+                                </div>
+                                @if (probeta.Dias == 28)
+                                {
+                                    <div id="simMarcaMeta" class="sim-probeta-marca" hidden><span>Meta</span></div>
+                                }
                             </div>
-                            <div class="text-muted small">MPa</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="p-3 rounded-3 border bg-light text-center h-100">
-                            <span class="badge text-bg-success mb-2">Referencia a 28 Días</span>
-                            <div class="text-secondary small fw-semibold">Resistencia a 28 días</div>
-                            <div class="display-6 fw-bold text-success my-1" id="res28d">
-                                @(Model.Resultado?.Predictions?.Strength28dMpa?.ToString("0.00") ?? "--")
-                            </div>
-                            <div class="text-muted small">MPa</div>
-                        </div>
-                    </div>
+                            <div id="res@(probeta.Id)" class="sim-probeta-valor">@(probeta.Valor.HasValue ? probeta.Valor.Value.ToString("0.00", culturaValores) + " MPa" : "No disponible")</div>
+                        </figure>
+                    }
                 </div>
-
-                <!-- 3. Gráfico Comparativo de Resistencia (RF-18 / H01-B) -->
-                <div class="mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="fw-semibold text-secondary small text-uppercase mb-0 d-flex align-items-center gap-1">
-                            <i class="bi bi-bar-chart-fill text-success" aria-hidden="true"></i>
-                            <span>Comparativa de Resistencia Estimada (7 vs 28 Días)</span>
-                        </h6>
-                        <span class="badge text-bg-light border small text-muted font-monospace" id="badgeEvolucion">
-                            @if (Model.Resultado?.Predictions?.Strength28dMpa.HasValue == true && Model.Resultado.Predictions.Strength28dMpa.Value > 0 && Model.Resultado?.Predictions?.Strength7dMpa.HasValue == true)
-                            {
-                                var rel = (Model.Resultado.Predictions.Strength7dMpa.Value / Model.Resultado.Predictions.Strength28dMpa.Value * 100m).ToString("0.0");
-                                <span>7d = @rel% de 28d</span>
-                            }
-                            else
-                            {
-                                <span>7d / 28d: --</span>
-                            }
-                        </span>
-                    </div>
-
-                    <div class="border rounded-3 p-3 bg-light text-center">
-                        <svg id="svgGraficoResistencia" viewBox="0 0 540 230" class="w-100" style="max-height: 230px;" role="img" aria-label="Gráfico de barras comparativo de resistencia estimada a 7 y 28 días en megapascales">
-                            <!-- Cuadrícula horizontal y líneas de referencia -->
-                            <g id="svgGridLines" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3">
-                                <line x1="55" y1="35" x2="505" y2="35" />
-                                <line x1="55" y1="71" x2="505" y2="71" />
-                                <line x1="55" y1="107" x2="505" y2="107" />
-                                <line x1="55" y1="143" x2="505" y2="143" />
-                                <line x1="55" y1="179" x2="505" y2="179" stroke="#94a3b8" stroke-dasharray="none" stroke-width="1.5" />
-                            </g>
-                            <!-- Etiquetas del eje Y (MPa) -->
-                            <g id="svgYLabels" fill="#64748b" font-size="11" text-anchor="end" font-family="system-ui, sans-serif">
-                                <text x="50" y="39" id="lblYMax">@((int)maxScale)</text>
-                                <text x="50" y="75" id="lblY3">@((int)(maxScale * 0.75m))</text>
-                                <text x="50" y="111" id="lblY2">@((int)(maxScale * 0.50m))</text>
-                                <text x="50" y="147" id="lblY1">@((int)(maxScale * 0.25m))</text>
-                                <text x="50" y="183">0</text>
-                                <text x="20" y="107" text-anchor="middle" transform="rotate(-90 20 107)" fill="#475569" font-size="10" font-weight="600">Resistencia (MPa)</text>
-                            </g>
-
-                            <!-- Barra 7 Días -->
-                            <g id="svgGrupo7d">
-                                <rect id="svgBarra7d" x="120" y="@y7Init.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" width="90" height="@h7Init.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" rx="4" fill="#0284c7" />
-                                <text id="svgTextoValor7d" x="165" y="@((y7Init - 8m).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))" text-anchor="middle" font-size="13" font-weight="bold" fill="#0369a1">
-                                    @(initP7.HasValue ? initP7.Value.ToString("0.00") + " MPa" : "--")
-                                </text>
-                                <text x="165" y="200" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">7 Días</text>
-                                <text x="165" y="215" text-anchor="middle" font-size="10" fill="#64748b">Curado Inicial</text>
-                            </g>
-
-                            <!-- Barra 28 Días -->
-                            <g id="svgGrupo28d">
-                                <rect id="svgBarra28d" x="330" y="@y28Init.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" width="90" height="@h28Init.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" rx="4" fill="#16a34a" />
-                                <text id="svgTextoValor28d" x="375" y="@((y28Init - 8m).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))" text-anchor="middle" font-size="13" font-weight="bold" fill="#15803d">
-                                    @(initP28.HasValue ? initP28.Value.ToString("0.00") + " MPa" : "--")
-                                </text>
-                                <text x="375" y="200" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">28 Días</text>
-                                <text x="375" y="215" text-anchor="middle" font-size="10" fill="#64748b">Diseño Estructural</text>
-                            </g>
-                        </svg>
-
-                        <!-- Tabla complementaria para lectores de pantalla (Accesibilidad) -->
-                        <table class="visually-hidden" summary="Resumen accesible de resistencia predicha">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Edad de Ensayo</th>
-                                    <th scope="col">Resistencia Predicha</th>
-                                    <th scope="col">Unidad</th>
-                                    <th scope="col">Rol Normativo</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <th scope="row">7 Días</th>
-                                    <td id="tdAcc7d">@(initP7?.ToString("0.00") ?? "--")</td>
-                                    <td>MPa</td>
-                                    <td>Control de desencofrado y curado temprano</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">28 Días</th>
-                                    <td id="tdAcc28d">@(initP28?.ToString("0.00") ?? "--")</td>
-                                    <td>MPa</td>
-                                    <td>Resistencia de diseño estructural f'c</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                <div class="d-flex flex-wrap justify-content-between gap-2 small text-secondary mt-2 mb-3">
+                    <span id="simEscala">Escala común: 0 a @escalaProbetas.ToString("0.##", culturaValores) MPa</span>
+                    <span id="badgeEvolucion">
+                        @if (initP7.HasValue && initP28.HasValue && initP28.Value > 0m)
+                        {
+                            var relacion = (initP7.Value / initP28.Value * 100m).ToString("0.0", culturaValores);
+                            <text>7 días: @relacion % de 28 días</text>
+                        }
+                    </span>
+                </div>
+                <div id="simComparacion" class="sim-comparacion mb-4" role="status" aria-atomic="true">
+                    <p id="simResultadoMeta" class="fw-semibold mb-0">Indica una meta para comparar a 28 días.</p>
+                    <p id="simBrechaMeta" class="small mb-0" hidden></p>
                 </div>
 
                 <!-- 4. Ratios Físicos de la Mezcla -->
@@ -524,7 +581,7 @@
                                 var badgeClass = isOod ? "bg-warning text-dark" : (w.Severity == "info" ? "bg-info text-dark" : "bg-warning text-dark");
                                 var badgeText = isOod ? "Extrapolación OOD" : "Recomendación Tecnológica";
                                 <div class="alert @alertClass py-2 px-3 small mb-2">
-                                    <div class="d-flex align-items-center gap-1 mb-1 fw-bold">
+                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-1 fw-bold">
                                         <span class="badge @badgeClass">@badgeText</span>
                                         <span class="font-monospace small">[@w.Code]</span>
                                         @if (!string.IsNullOrEmpty(w.Field))
@@ -544,7 +601,8 @@
                 </div>
 
                 <!-- 6. Metadatos del Modelo y Trazabilidad -->
-                <div class="border-top pt-3 small text-secondary">
+                <details class="sim-detalle border-top pt-3 small text-secondary">
+                    <summary class="fw-semibold text-dark mb-2">Trazabilidad de la predicción</summary>
                     <div class="d-flex justify-content-between mb-1">
                         <span>Algoritmo:</span>
                         <span class="fw-semibold text-dark" id="metaModelo">@(Model.Resultado?.Metadata?.ModelType ?? "VotingEnsemble")</span>
@@ -563,13 +621,20 @@
                         <span>Marca Temporal UTC:</span>
                         <span class="font-monospace small text-dark" id="metaTimestamp">@(Model.Resultado?.Metadata?.InferenceTimestamp ?? "--")</span>
                     </div>
-                </div>
+                    <div id="simReferenciaResultado" class="mb-2" hidden>
+                        <span>Referencia de seguimiento: </span><span class="font-monospace text-dark" id="simRequestId"></span>
+                    </div>
+                </details>
 
                 <!-- 7. Aviso de Uso Orientativo (Disclaimer) -->
                 <div class="alert alert-light border small text-muted mb-0 mt-3 p-2">
                     <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
                     <strong>Aviso Técnico y Limitaciones:</strong> Las estimaciones corresponden a inferencias estadísticas del modelo VotingEnsemble (R² = 0.912) calibrado con el dataset UCI 165. Estos valores tienen carácter referencial y académico; no sustituyen el diseño empírico ni los ensayos normalizados de laboratorio (NTP 339.034 / ASTM C39).
                 </div>
+                <details class="sim-detalle border-top pt-3 mt-3 small">
+                    <summary class="fw-semibold text-dark">Recomendaciones futuras</summary>
+                    <p class="text-secondary mt-2 mb-0">Apartado reservado para recomendaciones según la finalidad y la prioridad seleccionadas.</p>
+                </details>
             </div>
         </div>
 
@@ -639,6 +704,7 @@
         document.getElementById('inFino').value = p.fino;
 
         calcularTotales();
+        invalidarSimulacion();
     }
 
     function calcularTotales() {
@@ -660,79 +726,105 @@
         document.getElementById('lblSustitucionScm').textContent = scmPct.toFixed(1) + ' %';
     }
 
-    function actualizarGraficoResistencia(p7, p28) {
-        var num7 = (p7 !== null && p7 !== undefined && !isNaN(p7)) ? Number(p7) : null;
-        var num28 = (p28 !== null && p28 !== undefined && !isNaN(p28)) ? Number(p28) : null;
 
-        var maxVal = Math.max(50, Math.ceil(Math.max(num7 || 0, num28 || 0) / 10) * 10);
-        var plotHeight = 144;
-        var baseY = 179;
+    var revisionDosificacion = 0;
+    var prediccionesActuales = { p7: null, p28: null };
+    var unaCifra = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    var dosCifras = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var escalaConUnidad = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+    var brechaConSigno = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
 
-        var elYMax = document.getElementById("lblYMax");
-        var elY3 = document.getElementById("lblY3");
-        var elY2 = document.getElementById("lblY2");
-        var elY1 = document.getElementById("lblY1");
-
-        if (elYMax) elYMax.textContent = maxVal;
-        if (elY3) elY3.textContent = Math.round(maxVal * 0.75);
-        if (elY2) elY2.textContent = Math.round(maxVal * 0.50);
-        if (elY1) elY1.textContent = Math.round(maxVal * 0.25);
-
-        var b7 = document.getElementById("svgBarra7d");
-        var t7 = document.getElementById("svgTextoValor7d");
-        var td7 = document.getElementById("tdAcc7d");
-        if (b7 && t7) {
-            if (num7 !== null) {
-                var h7 = Math.max(0, (num7 / maxVal) * plotHeight);
-                var y7 = baseY - h7;
-                b7.setAttribute("y", y7.toFixed(1));
-                b7.setAttribute("height", h7.toFixed(1));
-                t7.setAttribute("y", (y7 - 8).toFixed(1));
-                t7.textContent = num7.toFixed(2) + " MPa";
-                if (td7) td7.textContent = num7.toFixed(2);
-            } else {
-                b7.setAttribute("y", baseY.toString());
-                b7.setAttribute("height", "0");
-                t7.setAttribute("y", (baseY - 8).toString());
-                t7.textContent = "--";
-                if (td7) td7.textContent = "--";
-            }
+    function leerPrediccion(valor) {
+        if (typeof valor !== "number" && (typeof valor !== "string" || !valor.trim())) {
+            return null;
         }
-
-        var b28 = document.getElementById("svgBarra28d");
-        var t28 = document.getElementById("svgTextoValor28d");
-        var td28 = document.getElementById("tdAcc28d");
-        if (b28 && t28) {
-            if (num28 !== null) {
-                var h28 = Math.max(0, (num28 / maxVal) * plotHeight);
-                var y28 = baseY - h28;
-                b28.setAttribute("y", y28.toFixed(1));
-                b28.setAttribute("height", h28.toFixed(1));
-                t28.setAttribute("y", (y28 - 8).toFixed(1));
-                t28.textContent = num28.toFixed(2) + " MPa";
-                if (td28) td28.textContent = num28.toFixed(2);
-            } else {
-                b28.setAttribute("y", baseY.toString());
-                b28.setAttribute("height", "0");
-                t28.setAttribute("y", (baseY - 8).toString());
-                t28.textContent = "--";
-                if (td28) td28.textContent = "--";
-            }
-        }
-
-        var badgeEvol = document.getElementById("badgeEvolucion");
-        if (badgeEvol) {
-            if (num7 !== null && num28 !== null && num28 > 0) {
-                var rel = (num7 / num28 * 100).toFixed(1);
-                badgeEvol.textContent = "7d = " + rel + "% de 28d";
-            } else {
-                badgeEvol.textContent = "7d / 28d: --";
-            }
-        }
+        var numero = Number(valor);
+        return Number.isFinite(numero) ? numero : null;
     }
 
-    function limpiarGraficoResistencia() {
-        actualizarGraficoResistencia(null, null);
+    function actualizarProbetas(p7, p28) {
+        prediccionesActuales = { p7: leerPrediccion(p7), p28: leerPrediccion(p28) };
+        document.getElementById("res7d").textContent = formatearResistencia(prediccionesActuales.p7);
+        document.getElementById("res28d").textContent = formatearResistencia(prediccionesActuales.p28);
+        var evolucion = prediccionesActuales.p7 !== null && prediccionesActuales.p28 > 0
+            ? (prediccionesActuales.p7 / prediccionesActuales.p28) * 100
+            : null;
+        document.getElementById("badgeEvolucion").textContent = Number.isFinite(evolucion)
+            ? "7 días: " + unaCifra.format(evolucion) + " % de 28 días"
+            : "";
+        actualizarContextoSimulacion();
+    }
+
+    function formatearResistencia(valor) {
+        return valor === null ? "No disponible" : dosCifras.format(valor) + " MPa";
+    }
+
+    function actualizarContextoSimulacion() {
+        var entrada = document.getElementById("simMeta28");
+        var finalidad = document.getElementById("simFinalidad").value;
+        var prioridad = document.getElementById("simPrioridad").value;
+        var meta = entrada.valueAsNumber;
+        var metaValida = Number.isFinite(meta) && meta > 0;
+        var metaInvalida = entrada.validity.badInput || (entrada.value !== "" && !metaValida);
+        document.getElementById("simContextoResultado").textContent = "Finalidad: " + finalidad + " · Prioridad: " + prioridad;
+        document.getElementById("simMetaError").hidden = !metaInvalida;
+        if (metaInvalida) {
+            entrada.setAttribute("aria-invalid", "true");
+        } else {
+            entrada.removeAttribute("aria-invalid");
+        }
+
+        var p7 = prediccionesActuales.p7;
+        var p28 = prediccionesActuales.p28;
+        var porcentaje = metaValida && p28 !== null ? (p28 / meta) * 100 : null;
+        var comparable = Number.isFinite(porcentaje);
+        var escala = Math.max(50, p7 ?? 0, p28 ?? 0, comparable ? meta : 0);
+        document.getElementById("simRelleno7d").style.height = (Math.max(0, p7 ?? 0) / escala * 100) + "%";
+        document.getElementById("simRelleno28d").style.height = (Math.max(0, p28 ?? 0) / escala * 100) + "%";
+        document.getElementById("simEscala").textContent = "Escala común: 0 a " + escalaConUnidad.format(escala) + " MPa";
+
+        var marca = document.getElementById("simMarcaMeta");
+        marca.hidden = !comparable;
+        marca.style.bottom = comparable ? (meta / escala * 100) + "%" : "";
+
+        var bloque = document.getElementById("simComparacion");
+        var resultado = document.getElementById("simResultadoMeta");
+        var brecha = document.getElementById("simBrechaMeta");
+        brecha.hidden = !comparable;
+        if (!comparable) {
+            bloque.removeAttribute("data-estado");
+            brecha.textContent = "";
+            resultado.textContent = metaValida || metaInvalida
+                ? "Comparación no disponible para esta meta."
+                : "Indica una meta para comparar a 28 días.";
+            return;
+        }
+
+        var diferencia = p28 - meta;
+        var estado = diferencia < 0 ? "debajo" : diferencia > 0 ? "encima" : "igual";
+        var etiqueta = { debajo: "Por debajo del objetivo", encima: "Por encima del objetivo", igual: "En el objetivo" };
+        bloque.dataset.estado = estado;
+        resultado.textContent = unaCifra.format(porcentaje) + " % de la meta · " + etiqueta[estado];
+        brecha.textContent = "Meta: " + dosCifras.format(meta) + " MPa · Brecha: " + brechaConSigno.format(diferencia) + " MPa";
+    }
+
+    function mostrarEstadoSimulacion(estado, mensaje) {
+        var paneles = { entrada: "panelPlaceholder", carga: "panelCarga", resultado: "panelResultados", error: "panelError" };
+        Object.keys(paneles).forEach(function (clave) {
+            document.getElementById(paneles[clave]).classList.toggle("d-none", clave !== estado);
+        });
+        isSubmitting = estado === "carga";
+        document.getElementById("btnSimular").disabled = isSubmitting;
+        document.getElementById("simSalida").setAttribute("aria-busy", String(isSubmitting));
+        document.getElementById("simAnuncio").textContent = mensaje;
+    }
+
+    function invalidarSimulacion() {
+        revisionDosificacion += 1;
+        if (!isSubmitting && document.getElementById("panelPlaceholder").classList.contains("d-none")) {
+            actualizarProbetas(null, null);
+            mostrarEstadoSimulacion("entrada", "Dosificación modificada. Vuelve a simular.");
+        }
     }
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -740,6 +832,12 @@
 
         var form = document.getElementById("formSimulador");
         if (!form) return;
+        var probetasIniciales = document.getElementById("simProbetas").dataset;
+        actualizarProbetas(probetasIniciales.p7, probetasIniciales.p28);
+        document.getElementById("simMeta28").addEventListener("input", actualizarContextoSimulacion);
+        document.getElementById("simFinalidad").addEventListener("change", actualizarContextoSimulacion);
+        document.getElementById("simPrioridad").addEventListener("change", actualizarContextoSimulacion);
+        form.addEventListener("input", invalidarSimulacion);
 
         form.addEventListener("submit", function (e) {
             e.preventDefault();
@@ -747,13 +845,7 @@
             if (isSubmitting) {
                 return;
             }
-            isSubmitting = true;
-
-            var panelCarga = document.getElementById("panelCarga");
-            var panelError = document.getElementById("panelError");
-            var panelResultados = document.getElementById("panelResultados");
-            var panelPlaceholder = document.getElementById("panelPlaceholder");
-            var btnSimular = document.getElementById("btnSimular");
+            var revisionEnviada = revisionDosificacion;
 
             var reqIdEl = document.getElementById("txtErrorRequestId");
             if (reqIdEl) {
@@ -761,12 +853,8 @@
                 reqIdEl.classList.add("d-none");
             }
 
-            panelCarga.classList.remove("d-none");
-            panelError.classList.add("d-none");
-            panelResultados.classList.add("d-none");
-            panelPlaceholder.classList.add("d-none");
-            limpiarGraficoResistencia();
-            btnSimular.disabled = true;
+            mostrarEstadoSimulacion("carga", "Calculando resistencia estimada.");
+            actualizarProbetas(null, null);
 
             var formData = new FormData(form);
 
@@ -782,9 +870,10 @@
                 });
             })
             .then(function (result) {
-                panelCarga.classList.add("d-none");
-                btnSimular.disabled = false;
-                isSubmitting = false;
+                if (revisionEnviada !== revisionDosificacion) {
+                    mostrarEstadoSimulacion("entrada", "Dosificación modificada. Vuelve a simular.");
+                    return;
+                }
 
                 var res = result.data;
 
@@ -796,14 +885,7 @@
                     var p7Raw = pred.strength_7d_mpa !== undefined ? pred.strength_7d_mpa : pred.Strength7dMpa;
                     var p28Raw = pred.strength_28d_mpa !== undefined ? pred.strength_28d_mpa : pred.Strength28dMpa;
 
-                    var p7 = (p7Raw !== null && p7Raw !== undefined && !isNaN(p7Raw)) ? Number(p7Raw) : null;
-                    var p28 = (p28Raw !== null && p28Raw !== undefined && !isNaN(p28Raw)) ? Number(p28Raw) : null;
-
-                    document.getElementById("res7d").textContent = (p7 !== null) ? p7.toFixed(2) : "--";
-                    document.getElementById("res28d").textContent = (p28 !== null) ? p28.toFixed(2) : "--";
-
-                    // 3. Gráfico SVG nativo accesible
-                    actualizarGraficoResistencia(p7, p28);
+                    actualizarProbetas(p7Raw, p28Raw);
 
                     // 4. Ratios de la mezcla
                     var ratios = d.mix_ratios || d.MixRatios || {};
@@ -851,7 +933,7 @@
                                 : (severity === "info" ? "alert alert-info py-2 px-3 small mb-2 border-info" : "alert alert-warning py-2 px-3 small mb-2 border-warning");
 
                             var headerDiv = document.createElement("div");
-                            headerDiv.className = "d-flex align-items-center gap-1 mb-1 fw-bold";
+                            headerDiv.className = "d-flex flex-wrap align-items-center gap-1 mb-1 fw-bold";
 
                             var badge = document.createElement("span");
                             badge.className = isOod ? "badge bg-warning text-dark" : (severity === "info" ? "badge bg-info text-dark" : "badge bg-warning text-dark");
@@ -900,15 +982,14 @@
                         metaShaEl.title = sha;
                     } else {
                         metaShaEl.textContent = "--";
+                        metaShaEl.removeAttribute("title");
                     }
                     document.getElementById("metaTimestamp").textContent = meta.inference_timestamp || meta.InferenceTimestamp || "--";
+                    document.getElementById("simRequestId").textContent = res.requestId || "";
+                    document.getElementById("simReferenciaResultado").hidden = !res.requestId;
 
-                    panelResultados.classList.remove("d-none");
+                    mostrarEstadoSimulacion("resultado", "Resultados de resistencia estimada disponibles.");
                 } else {
-                    panelResultados.classList.add("d-none");
-                    limpiarGraficoResistencia();
-                    panelError.classList.remove("d-none");
-
                     var errText = (res && res.error) ? String(res.error) : ("Error en la solicitud (Código HTTP " + result.status + ").");
                     document.getElementById("txtErrorMensaje").textContent = errText;
 
@@ -955,19 +1036,20 @@
                     } else {
                         listaCampos.classList.add("d-none");
                     }
+                    mostrarEstadoSimulacion("error", errText);
                 }
             })
             .catch(function () {
-                panelCarga.classList.add("d-none");
-                panelResultados.classList.add("d-none");
-                limpiarGraficoResistencia();
-                btnSimular.disabled = false;
-                isSubmitting = false;
-
-                panelError.classList.remove("d-none");
-                document.getElementById("txtErrorMensaje").textContent = "No se pudo completar la comunicación con el servidor de EcoMix IA. Verifica tu conexión e intenta nuevamente manualmente.";
+                if (revisionEnviada !== revisionDosificacion) {
+                    mostrarEstadoSimulacion("entrada", "Dosificación modificada. Vuelve a simular.");
+                    return;
+                }
+                actualizarProbetas(null, null);
+                var mensaje = "No se pudo completar la comunicación con el servidor de EcoMix IA. Verifica tu conexión e intenta nuevamente manualmente.";
+                document.getElementById("txtErrorMensaje").textContent = mensaje;
                 var listaCampos = document.getElementById("listaErroresCampos");
                 if (listaCampos) listaCampos.classList.add("d-none");
+                mostrarEstadoSimulacion("error", mensaje);
             });
         });
     });
