@@ -39,7 +39,7 @@
                             @Html.CheckBoxFor(m => m.RememberMe, new { @class = "form-check-input" })
                             @Html.LabelFor(m => m.RememberMe, new { @class = "form-check-label text-secondary small" })
                         </div>
-                        @if (ViewBag.AllowPublicRecovery as bool? ?? true)
+                        @if (ViewBag.AllowPublicRecovery as bool? ?? false)
                         {
                             <a href="@Url.Action("ForgotPassword", "Account")" class="small text-primary text-decoration-none">
                                 ¿Olvidó su contraseña?
@@ -53,7 +53,7 @@
                 }
             </div>
             <div class="card-footer bg-light py-3 text-center small">
-                @if (ViewBag.AllowPublicRegistration as bool? ?? true)
+                @if (ViewBag.AllowPublicRegistration as bool? ?? false)
                 {
                     <span class="text-muted">¿Aún no tiene cuenta?</span>
                     <a href="@Url.Action("Register", "Account")" class="fw-semibold text-primary ms-1">Regístrese aquí</a>
@@ -62,7 +62,7 @@
                 {
                     <span class="text-muted">Acceso habilitado únicamente para cuentas autorizadas.</span>
                 }
-                @if (ViewBag.AllowPublicRecovery as bool? ?? true)
+                @if (ViewBag.AllowPublicRecovery as bool? ?? false)
                 {
                     <div class="mt-2">
                         <a href="@Url.Action("ResendEmailConfirmation", "Account")" class="text-secondary text-decoration-none">

@@ -19,14 +19,26 @@ namespace EcomixIA.Services
 
         public static bool IsRealDeliveryConfigured()
         {
-            if (_customSender != null)
-            {
-                return !(_customSender is SimulatedEmailService);
-            }
-
             string provider = ConfigurationManager.AppSettings["EcoMix:EmailProvider"];
-            return string.Equals(provider, "Smtp", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(provider, "HttpApi", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(provider, "HttpApi", StringComparison.OrdinalIgnoreCase)
+                && new HttpApiTransactionalEmailSender().CanSendWithResend
+                && (_customSender == null || (_customSender is HttpApiTransactionalEmailSender httpSender
+                    && httpSender.CanSendWithResend));
+        }
+
+        internal static bool IsLocalSimulationConfigured()
+        {
+            string provider = ConfigurationManager.AppSettings["EcoMix:EmailProvider"];
+            return _customSender is SimulatedEmailService
+                || (_customSender == null && (string.IsNullOrWhiteSpace(provider)
+                    || string.Equals(provider, "Simulated", StringComparison.OrdinalIgnoreCase)));
+        }
+
+        internal static bool IsPilotRecipientAllowed(string email)
+        {
+            return !HttpApiTransactionalEmailSender.IsPilotEnabled
+                || HttpApiTransactionalEmailSender.MatchesPilotRecipient(
+                    email, ConfigurationManager.AppSettings["EcoMix:HttpEmail:PilotRecipient"]);
         }
 
         public static ITransactionalEmailSender CreateFromConfiguration()

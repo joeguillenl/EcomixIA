@@ -1,10 +1,10 @@
 using System;
+using System.Data.Entity.Infrastructure;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
 using Microsoft.AspNet.Identity;
-using Microsoft.AspNet.Identity.EntityFramework;
 using Microsoft.AspNet.Identity.Owin;
 using Microsoft.Owin.Security;
 using EcomixIA.Models;
@@ -112,6 +112,42 @@ namespace EcomixIA.Controllers
             }
         }
 
+        private bool IsAccountEmailAllowed(string email)
+        {
+            return _domainValidator.IsDomainAllowed(email)
+                && TransactionalEmailSenderFactory.IsPilotRecipientAllowed(email);
+        }
+
+        private string AccountLink(string action, string code, string userId = null)
+        {
+            var routeValues = new { userId, code };
+            string path = Url?.Action(action, "Account", routeValues)
+                ?? $"/Account/{action}?code={Uri.EscapeDataString(code)}"
+                    + (userId == null ? string.Empty : $"&userId={Uri.EscapeDataString(userId)}");
+            var origin = RegistrationSafetyGate.CanonicalAccountOrigin();
+            string link = origin == null
+                ? Url?.Action(action, "Account", routeValues, protocol: RequestScheme) ?? path
+                : origin.GetLeftPart(UriPartial.Authority) + path;
+            return HttpUtility.HtmlAttributeEncode(link);
+        }
+
+        private void ProtectTokenPage()
+        {
+            var response = HttpContext?.Response;
+            if (response != null)
+            {
+                response.Cache.SetNoStore();
+                response.Headers["Referrer-Policy"] = "no-referrer";
+            }
+        }
+
+        private void ConfigureLoginView(string returnUrl)
+        {
+            ViewBag.ReturnUrl = returnUrl;
+            ViewBag.AllowPublicRegistration = _safetyGate.IsRegistrationAllowed(DbContext, out _);
+            ViewBag.AllowPublicRecovery = _safetyGate.IsPublicRecoveryAllowed(DbContext, out _);
+        }
+
         //
         // GET: /Account/Login
         [AllowAnonymous]
@@ -121,9 +157,7 @@ namespace EcomixIA.Controllers
             {
                 ViewBag.ErrorMessage = "Su cuenta ha sido inhabilitada por un administrador del sistema. La sesión activa ha sido revocada.";
             }
-            ViewBag.ReturnUrl = returnUrl;
-            ViewBag.AllowPublicRegistration = _safetyGate.IsRegistrationAllowed(DbContext, out _);
-            ViewBag.AllowPublicRecovery = _safetyGate.IsPublicRecoveryAllowed(DbContext, out _);
+            ConfigureLoginView(returnUrl);
             return View();
         }
 
@@ -134,6 +168,7 @@ namespace EcomixIA.Controllers
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Login(LoginViewModel model, string returnUrl)
         {
+            ConfigureLoginView(returnUrl);
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -264,13 +299,24 @@ namespace EcomixIA.Controllers
             string clientIp = ClientIp;
             string normalizedEmail = _domainValidator.NormalizeEmail(model.Email);
 
-            // 3. Prevención de correos duplicados con mensaje genérico no enumerable (H04-A / OWASP)
+            if (!TransactionalEmailSenderFactory.IsPilotRecipientAllowed(normalizedEmail))
+            {
+                return View("RegisterConfirmation");
+            }
+
+            if (!_rateLimiter.TryAcquire($"Register_IP_{clientIp}", 5, TimeSpan.FromMinutes(5), out _)
+                || !_rateLimiter.TryAcquire($"Register_Account_{normalizedEmail}", 3, TimeSpan.FromMinutes(5), out _))
+            {
+                ModelState.AddModelError(string.Empty, "Se alcanzó el límite de solicitudes. Intente nuevamente más tarde.");
+                return View(model);
+            }
+
+            // Los duplicados reciben la misma vista que un alta aceptada.
             var existingUser = await UserManager.FindByEmailAsync(normalizedEmail);
             if (existingUser != null)
             {
                 await _auditService.LogEventAsync("Seguridad", "RegistroRechazadoDuplicado", false, existingUser.Id, normalizedEmail, "Intento de registro con correo ya existente.", clientIp);
-                ModelState.AddModelError("Email", "No fue posible completar el registro con esta dirección de correo. Si ya posee una cuenta, puede iniciar sesión o recuperar su contraseña.");
-                return View(model);
+                return View("RegisterConfirmation");
             }
 
             // 4. Creación segura de usuario: EmailConfirmed siempre inicia en false (RF-06)
@@ -283,55 +329,51 @@ namespace EcomixIA.Controllers
                 IsEnabled = true
             };
 
-            var createResult = await UserManager.CreateAsync(user, model.Password);
-            if (!createResult.Succeeded)
+            var passwordResult = await UserManager.PasswordValidator.ValidateAsync(model.Password);
+            if (!passwordResult.Succeeded)
             {
-                AddErrors(createResult);
+                AddErrors(passwordResult);
                 return View(model);
             }
 
-            // 5. Asignación exclusiva del rol 'Registrado' (RF-10)
+            // El alta y el rol semilla comparten el contexto de Identity y una transacción.
             const string defaultRole = "Registrado";
             try
             {
                 if (RoleManager != null && !await RoleManager.RoleExistsAsync(defaultRole))
                 {
-                    var roleResult = await RoleManager.CreateAsync(new IdentityRole(defaultRole));
-                    if (!roleResult.Succeeded)
-                    {
-                        // Rollback seguro de estado parcial si falla la creación del rol
-                        await UserManager.DeleteAsync(user);
-                        ModelState.AddModelError(string.Empty, "Error de infraestructura al inicializar el rol de usuario. El registro fue cancelado por seguridad.");
-                        return View(model);
-                    }
+                    Trace.WriteLine("[AccountController] No se encontró el rol de registro.");
+                    return View("RegisterConfirmation");
                 }
 
-                var addRoleResult = await UserManager.AddToRoleAsync(user.Id, defaultRole);
-                if (!addRoleResult.Succeeded)
+                using (var transaction = DbContext.Database.BeginTransaction())
                 {
-                    // Rollback seguro si falla la asignación de rol
-                    await UserManager.DeleteAsync(user);
-                    ModelState.AddModelError(string.Empty, "Error al asignar privilegios de usuario registrado. El registro fue cancelado por seguridad.");
-                    return View(model);
+                    var createResult = await UserManager.CreateAsync(user, model.Password);
+                    if (!createResult.Succeeded)
+                    {
+                        return View("RegisterConfirmation");
+                    }
+
+                    var addRoleResult = await UserManager.AddToRoleAsync(user.Id, defaultRole);
+                    if (!addRoleResult.Succeeded)
+                    {
+                        Trace.WriteLine("[AccountController] No se pudo asignar el rol de registro.");
+                        return View("RegisterConfirmation");
+                    }
+
+                    transaction.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (DbUpdateException)
             {
-                Trace.WriteLine($"[AccountController] Error al gestionar rol '{defaultRole}': {ex.Message}");
-                await UserManager.DeleteAsync(user);
-                ModelState.AddModelError(string.Empty, "Error interno al asignar rol de seguridad. El registro fue cancelado.");
-                return View(model);
+                Trace.WriteLine("[AccountController] El alta no se guardó.");
+                return View("RegisterConfirmation");
             }
 
-            // 6. Generación de token criptográfico de confirmación de correo
-            string code = await UserManager.GenerateEmailConfirmationTokenAsync(user.Id);
-            string callbackUrl = Url != null
-                ? Url.Action("ConfirmEmail", "Account", new { userId = user.Id, code = code }, protocol: RequestScheme)
-                : $"/Account/ConfirmEmail?userId={Uri.EscapeDataString(user.Id)}&code={Uri.EscapeDataString(code)}";
-
-            // 7. Envío de correo mediante el servicio transaccional desacoplado (D-03)
             try
             {
+                string code = await UserManager.GenerateEmailConfirmationTokenAsync(user.Id);
+                string callbackUrl = AccountLink("ConfirmEmail", code, user.Id);
                 await UserManager.SendEmailAsync(
                     user.Id,
                     "EcoMix IA — Confirme su cuenta de correo",
@@ -340,54 +382,62 @@ namespace EcomixIA.Controllers
                     $"<p><a href=\"{callbackUrl}\">Confirmar mi cuenta</a></p>" +
                     $"<p>Este enlace es válido por 24 horas.</p>");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Trace.WriteLine($"[AccountController] Excepción en servicio de correo: {ex.Message}");
-                // El fallo del emisor no activa la cuenta ni detiene el flujo con excepción no controlada
-                ViewBag.EmailWarning = "Se creó la cuenta, pero ocurrió un retraso en el emisor de correo. Podrá solicitar un reenvío más adelante.";
+                Trace.WriteLine("[AccountController] No se confirmó el envío de activación inicial.");
             }
 
             await _auditService.LogEventAsync("Seguridad", "RegistroExitoso", true, user.Id, normalizedEmail, "Registro de nueva cuenta de usuario con rol 'Registrado'.", clientIp);
-            ViewBag.RegisteredEmail = normalizedEmail;
             return View("RegisterConfirmation");
         }
 
         //
         // GET: /Account/ConfirmEmail
+        [HttpGet]
         [AllowAnonymous]
-        public async Task<ActionResult> ConfirmEmail(string userId, string code)
+        public ActionResult ConfirmEmail(string userId, string code)
         {
+            ProtectTokenPage();
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(code))
             {
-                ViewBag.ErrorMessage = "El enlace de confirmación está incompleto o los parámetros son inválidos.";
                 return View("ConfirmEmailError");
             }
 
-            var user = await UserManager.FindByIdAsync(userId);
-            if (user == null)
+            return View(new ConfirmEmailViewModel { UserId = userId, Code = code });
+        }
+
+        [HttpPost]
+        [ActionName("ConfirmEmail")]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ConfirmEmailPost(ConfirmEmailViewModel model)
+        {
+            ProtectTokenPage();
+            if (!ModelState.IsValid || (HttpApiTransactionalEmailSender.IsPilotEnabled
+                && !_safetyGate.IsRegistrationAllowed(DbContext, out _)))
             {
-                ViewBag.ErrorMessage = "La cuenta asociada a este enlace de confirmación no fue encontrada.";
                 return View("ConfirmEmailError");
             }
 
-            // Reutilización segura: Si ya está confirmado, informar sin re-ejecutar acciones privilegiadas
-            if (user.EmailConfirmed)
+            var user = await UserManager.FindByIdAsync(model.UserId);
+            if (user == null || !user.IsEnabled || !IsAccountEmailAllowed(user.Email))
             {
-                ViewBag.InfoMessage = "Su correo electrónico ya ha sido confirmado previamente. Su cuenta se encuentra activa.";
-                return View("ConfirmEmailSuccess");
+                return View("ConfirmEmailError");
             }
 
-            var result = await UserManager.ConfirmEmailAsync(userId, code);
-            if (result.Succeeded)
+            bool alreadyConfirmed = user.EmailConfirmed;
+            var result = await UserManager.ConfirmEmailAsync(user.Id, model.Code);
+            if (!result.Succeeded)
             {
-                string clientIp = ClientIp;
-                await _auditService.LogEventAsync("Seguridad", "ConfirmEmailExitoso", true, user.Id, user.Email, "Confirmación de correo completada exitosamente.", clientIp);
-                ViewBag.SuccessMessage = "¡Correo electrónico confirmado exitosamente! Su cuenta de EcoMix IA ha sido activada con el rol Registrado.";
-                return View("ConfirmEmailSuccess");
+                return View("ConfirmEmailError");
             }
 
-            ViewBag.ErrorMessage = "El token de confirmación es inválido o ha expirado (validez máxima: 24 horas).";
-            return View("ConfirmEmailError");
+            if (!alreadyConfirmed)
+            {
+                await _auditService.LogEventAsync("Seguridad", "ConfirmEmailExitoso", true, user.Id, user.Email,
+                    "Confirmación de correo completada.", ClientIp);
+            }
+            return View("ConfirmEmailSuccess");
         }
 
         //
@@ -440,7 +490,7 @@ namespace EcomixIA.Controllers
             string normalizedEmail = _domainValidator.NormalizeEmail(model.Email);
 
             // Si el dominio no está autorizado, respuesta genérica para no revelar información
-            if (!_domainValidator.IsDomainAllowed(normalizedEmail))
+            if (!IsAccountEmailAllowed(normalizedEmail))
             {
                 return View("ForgotPasswordConfirmation");
             }
@@ -448,7 +498,7 @@ namespace EcomixIA.Controllers
             var user = await UserManager.FindByEmailAsync(normalizedEmail);
             // Protección contra enumeración de cuentas (RF-08 / D-03 / RN-25):
             // Si el usuario no existe o no ha confirmado su correo electrónico, respondemos con la misma confirmación genérica
-            if (user == null || !await UserManager.IsEmailConfirmedAsync(user.Id))
+            if (user == null || !user.IsEnabled || !user.EmailConfirmed)
             {
                 await _auditService.LogEventAsync("Seguridad", "RecuperacionContraseñaSolicitada", false, null, normalizedEmail, "Solicitud de recuperación para correo no registrado o no confirmado.", clientIp);
                 return View("ForgotPasswordConfirmation");
@@ -457,9 +507,7 @@ namespace EcomixIA.Controllers
             try
             {
                 string code = await UserManager.GeneratePasswordResetTokenAsync(user.Id);
-                string callbackUrl = Url != null
-                    ? Url.Action("ResetPassword", "Account", new { code = code }, protocol: RequestScheme)
-                    : $"/Account/ResetPassword?code={Uri.EscapeDataString(code)}";
+                string callbackUrl = AccountLink("ResetPassword", code);
 
                 await UserManager.SendEmailAsync(
                     user.Id,
@@ -473,9 +521,9 @@ namespace EcomixIA.Controllers
 
                 await _auditService.LogEventAsync("Seguridad", "RecuperacionContraseñaSolicitada", true, user.Id, user.Email, "Enlace de restablecimiento generado y enviado por correo.", clientIp);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Trace.WriteLine($"[AccountController] Error en envío de recuperación de contraseña: {ex.Message}");
+                Trace.WriteLine("[AccountController] No se confirmó el envío del enlace de recuperación.");
             }
 
             return View("ForgotPasswordConfirmation");
@@ -494,6 +542,7 @@ namespace EcomixIA.Controllers
         [AllowAnonymous]
         public ActionResult ResetPassword(string code)
         {
+            ProtectTokenPage();
             if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
             {
                 ViewBag.DenialReason = denialReason;
@@ -515,6 +564,7 @@ namespace EcomixIA.Controllers
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> ResetPassword(ResetPasswordViewModel model)
         {
+            ProtectTokenPage();
             if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
             {
                 ViewBag.DenialReason = denialReason;
@@ -527,11 +577,30 @@ namespace EcomixIA.Controllers
 
             string clientIp = ClientIp;
             string normalizedEmail = _domainValidator.NormalizeEmail(model.Email);
+            if (!_rateLimiter.TryAcquire($"ResetPassword_IP_{clientIp}", 5, TimeSpan.FromMinutes(5), out _)
+                || !_rateLimiter.TryAcquire($"ResetPassword_Account_{normalizedEmail}", 3, TimeSpan.FromMinutes(5), out _))
+            {
+                ModelState.AddModelError(string.Empty, "Se alcanzó el límite de solicitudes. Intente nuevamente más tarde.");
+                return View(model);
+            }
+
+            if (!IsAccountEmailAllowed(normalizedEmail))
+            {
+                return View("ResetPasswordConfirmation");
+            }
+
+            var passwordResult = await UserManager.PasswordValidator.ValidateAsync(model.Password);
+            if (!passwordResult.Succeeded)
+            {
+                AddErrors(passwordResult);
+                return View(model);
+            }
+
             var user = await UserManager.FindByEmailAsync(normalizedEmail);
-            if (user == null)
+            if (user == null || !user.IsEnabled || !user.EmailConfirmed)
             {
                 // Para no revelar si el correo existe, mostrar confirmación genérica
-                await _auditService.LogEventAsync("Seguridad", "RestablecimientoContraseñaFallido", false, null, normalizedEmail, "Fallo al restablecer contraseña: cuenta inexistente.", clientIp);
+                await _auditService.LogEventAsync("Seguridad", "RestablecimientoContraseñaFallido", false, null, normalizedEmail, "La cuenta no es elegible para restablecer contraseña.", clientIp);
                 return View("ResetPasswordConfirmation");
             }
 
@@ -545,8 +614,7 @@ namespace EcomixIA.Controllers
             }
 
             await _auditService.LogEventAsync("Seguridad", "RestablecimientoContraseñaFallido", false, user.Id, user.Email, "Fallo al restablecer contraseña: token inválido o expirado.", clientIp);
-            AddErrors(result);
-            return View(model);
+            return View("ResetPasswordConfirmation");
         }
 
         //
@@ -606,18 +674,16 @@ namespace EcomixIA.Controllers
 
             string normalizedEmail = _domainValidator.NormalizeEmail(model.Email);
 
-            if (_domainValidator.IsDomainAllowed(normalizedEmail))
+            if (IsAccountEmailAllowed(normalizedEmail))
             {
                 var user = await UserManager.FindByEmailAsync(normalizedEmail);
                 // Si el usuario existe y todavía NO ha confirmado su correo, enviamos un nuevo token
-                if (user != null && !user.EmailConfirmed)
+                if (user != null && user.IsEnabled && !user.EmailConfirmed)
                 {
                     try
                     {
                         string code = await UserManager.GenerateEmailConfirmationTokenAsync(user.Id);
-                        string callbackUrl = Url != null
-                            ? Url.Action("ConfirmEmail", "Account", new { userId = user.Id, code = code }, protocol: RequestScheme)
-                            : $"/Account/ConfirmEmail?userId={Uri.EscapeDataString(user.Id)}&code={Uri.EscapeDataString(code)}";
+                        string callbackUrl = AccountLink("ConfirmEmail", code, user.Id);
 
                         await UserManager.SendEmailAsync(
                             user.Id,
@@ -630,9 +696,9 @@ namespace EcomixIA.Controllers
 
                         await _auditService.LogEventAsync("Seguridad", "ReenvioConfirmacionSolicitado", true, user.Id, user.Email, "Reenvío de confirmación de cuenta generado.", clientIp);
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
-                        Trace.WriteLine($"[AccountController] Error en reenvío de correo de confirmación: {ex.Message}");
+                        Trace.WriteLine("[AccountController] No se confirmó el reenvío de activación.");
                     }
                 }
             }

@@ -1,6 +1,7 @@
 using System;
 using System.Configuration;
 using System.Data.SqlClient;
+using System.Web;
 using EcomixIA.Models;
 
 namespace EcomixIA.Services
@@ -17,104 +18,116 @@ namespace EcomixIA.Services
         public const string AllowLocalMainDbKey = "EcoMix:AllowLocalMainDbRegistration";
         public const string MainDatabaseName = "EcomixIA";
         public const string AuthorizedTestDatabaseName = "EcomixIA_F2_Migration_Test";
-
-        public bool IsPublicRecoveryAllowed(ApplicationDbContext dbContext, out string denialReason)
-        {
-            if (TransactionalEmailSenderFactory.IsRealDeliveryConfigured())
-            {
-                denialReason = null;
-                return true;
-            }
-
-            if (IsRegistrationAllowed(dbContext, out _))
-            {
-                denialReason = null;
-                return true;
-            }
-
-            denialReason = "La recuperación pública de contraseñas y el reenvío de activación están deshabilitados mientras el correo opere en modo simulado. Comuníquese con el administrador del sistema.";
-            return false;
-        }
+        public const string PublicRegistrationKey = "EcoMix:EnablePublicRegistration";
+        public const string PublicRecoveryKey = "EcoMix:EnablePublicRecovery";
+        public const string PublicAccountBaseUrlKey = "EcoMix:PublicAccountBaseUrl";
 
         public bool IsRegistrationAllowed(ApplicationDbContext dbContext, out string denialReason)
         {
-            // 1. Condición de activación explícita: Debe estar encendida en la configuración del servidor
-            string enabledSetting = ConfigurationManager.AppSettings[SettingKey];
-            if (!string.Equals(enabledSetting, "true", StringComparison.OrdinalIgnoreCase))
+            bool allowed = IsAllowed(dbContext, PublicRegistrationKey);
+            denialReason = allowed ? null : "El registro de cuentas está deshabilitado en este entorno.";
+            return allowed;
+        }
+
+        public bool IsPublicRecoveryAllowed(ApplicationDbContext dbContext, out string denialReason)
+        {
+            bool allowed = IsAllowed(dbContext, PublicRecoveryKey);
+            denialReason = allowed ? null : "La recuperación de contraseñas y el reenvío están deshabilitados en este entorno.";
+            return allowed;
+        }
+
+        internal static Uri CanonicalAccountOrigin()
+        {
+            string value = ConfigurationManager.AppSettings[PublicAccountBaseUrlKey];
+            if (Uri.TryCreate(value, UriKind.Absolute, out Uri uri) && uri.Scheme == Uri.UriSchemeHttps
+                && string.IsNullOrEmpty(uri.UserInfo) && uri.AbsolutePath == "/"
+                && string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment))
             {
-                denialReason = "El registro de cuentas está deshabilitado en este entorno. Por motivos de seguridad perimetral, la creación de usuarios solo se activa en entornos de desarrollo autorizados.";
+                return uri;
+            }
+
+            return null;
+        }
+
+        private static bool IsAllowed(ApplicationDbContext dbContext, string publicFlag)
+        {
+            string connection = dbContext?.Database.Connection?.ConnectionString;
+            if (string.IsNullOrWhiteSpace(connection))
+            {
                 return false;
             }
 
-            // 2. Verificación de la Base de Datos SQL Real de destino
-            if (dbContext == null || dbContext.Database == null || dbContext.Database.Connection == null)
-            {
-                denialReason = "Error de seguridad: No se pudo verificar la conexión a la base de datos de destino.";
-                return false;
-            }
-
-            string connStr = dbContext.Database.Connection.ConnectionString;
-            if (string.IsNullOrWhiteSpace(connStr))
-            {
-                denialReason = "Error de seguridad: Cadena de conexión vacía o no disponible.";
-                return false;
-            }
-
-            string initialCatalog = string.Empty;
-            string dataSource = string.Empty;
+            SqlConnectionStringBuilder target;
             try
             {
-                var builder = new SqlConnectionStringBuilder(connStr);
-                initialCatalog = builder.InitialCatalog;
-                dataSource = builder.DataSource;
+                target = new SqlConnectionStringBuilder(connection);
             }
-            catch (Exception ex)
+            catch (ArgumentException)
             {
-                denialReason = $"Error al analizar la cadena de conexión: {ex.Message}";
                 return false;
             }
 
-            // 3. Verificación de servidor local de desarrollo (Prohibición estricta de servidores remotos/nube)
-            bool isLocalServer = string.IsNullOrWhiteSpace(dataSource) ||
-                                 dataSource.StartsWith("(localdb)", StringComparison.OrdinalIgnoreCase) ||
-                                 dataSource.StartsWith(".\\", StringComparison.OrdinalIgnoreCase) ||
-                                 dataSource.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
-                                 dataSource.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
-                                 dataSource.Equals("(local)", StringComparison.OrdinalIgnoreCase);
+            string server = NormalizeServer(target.DataSource);
+            string database = target.InitialCatalog;
+            bool local = IsLocalServer(server) && IsEnabled(SettingKey);
+            bool isolated = IsIsolatedDatabase(database);
 
-            if (!isLocalServer)
+            if (HttpApiTransactionalEmailSender.IsPilotEnabled)
             {
-                denialReason = "Bloqueo de Seguridad Safety Gate: El registro está terminantemente prohibido contra servidores de bases de datos remotos o en la nube.";
-                return false;
+                return local && isolated && target.IntegratedSecurity && HttpContext.Current?.Request?.IsLocal == true
+                    && CanonicalAccountOrigin()?.IsLoopback == true
+                    && TransactionalEmailSenderFactory.IsRealDeliveryConfigured();
             }
 
-            // 4. Tratamiento para la base principal 'EcomixIA'
-            if (string.Equals(initialCatalog, MainDatabaseName, StringComparison.OrdinalIgnoreCase))
+            if (local && TransactionalEmailSenderFactory.IsLocalSimulationConfigured())
             {
-                string allowMainDb = ConfigurationManager.AppSettings[AllowLocalMainDbKey];
-                if (!string.Equals(allowMainDb, "true", StringComparison.OrdinalIgnoreCase))
-                {
-                    denialReason = "Bloqueo de Seguridad Safety Gate: El registro sobre la base local principal 'EcomixIA' requiere autorización explícita mediante la directiva '" + AllowLocalMainDbKey + "'.";
-                    return false;
-                }
-
-                denialReason = null;
-                return true;
+                return isolated || (string.Equals(database, MainDatabaseName, StringComparison.OrdinalIgnoreCase)
+                    && IsEnabled(AllowLocalMainDbKey));
             }
 
-            // 5. Tratamiento para la base secundaria de ensayo autorizada o bases que terminen en _Test o _Trial
-            bool isAuthorizedTestDb = string.Equals(initialCatalog, AuthorizedTestDatabaseName, StringComparison.OrdinalIgnoreCase) ||
-                                      initialCatalog.EndsWith("_Test", StringComparison.OrdinalIgnoreCase) ||
-                                      initialCatalog.EndsWith("_Trial", StringComparison.OrdinalIgnoreCase);
+            string expectedServer = NormalizeServer(ConfigurationManager.AppSettings["EcoMix:PublicAccounts:SqlServer"]);
+            string expectedDatabase = ConfigurationManager.AppSettings["EcoMix:PublicAccounts:Database"];
+            return IsEnabled(publicFlag) && CanonicalAccountOrigin() != null
+                && !string.IsNullOrWhiteSpace(expectedServer) && !string.IsNullOrWhiteSpace(expectedDatabase)
+                && string.Equals(server, expectedServer, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(database, expectedDatabase, StringComparison.OrdinalIgnoreCase)
+                && target.Encrypt && !target.TrustServerCertificate
+                && TransactionalEmailSenderFactory.IsRealDeliveryConfigured();
+        }
 
-            if (!isAuthorizedTestDb)
+        private static bool IsEnabled(string key)
+        {
+            return string.Equals(ConfigurationManager.AppSettings[key], "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizeServer(string server)
+        {
+            server = server?.Trim() ?? string.Empty;
+            if (server.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
             {
-                denialReason = $"Bloqueo de Seguridad: La base de datos '{initialCatalog}' no está autorizada para registro de cuentas.";
-                return false;
+                server = server.Substring(4);
             }
+            if (server.EndsWith(",1433", StringComparison.Ordinal))
+            {
+                server = server.Substring(0, server.Length - 5);
+            }
+            return server;
+        }
 
-            denialReason = null;
-            return true;
+        private static bool IsLocalServer(string server)
+        {
+            return server.StartsWith("(localdb)\\", StringComparison.OrdinalIgnoreCase)
+                || server.StartsWith(".\\", StringComparison.Ordinal)
+                || string.Equals(server, "localhost", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(server, "127.0.0.1", StringComparison.Ordinal)
+                || string.Equals(server, "(local)", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsIsolatedDatabase(string database)
+        {
+            return string.Equals(database, AuthorizedTestDatabaseName, StringComparison.OrdinalIgnoreCase)
+                || database.EndsWith("_Test", StringComparison.OrdinalIgnoreCase)
+                || database.EndsWith("_Trial", StringComparison.OrdinalIgnoreCase);
         }
     }
 }
