@@ -45,6 +45,15 @@ namespace EcomixIA.Models
         public string Email { get; set; }
     }
 
+    public class ConfirmEmailViewModel
+    {
+        [Required]
+        public string UserId { get; set; }
+
+        [Required]
+        public string Code { get; set; }
+    }
+
     public class ResetPasswordViewModel
     {
         [Required(ErrorMessage = "El correo electrónico es obligatorio.")]
