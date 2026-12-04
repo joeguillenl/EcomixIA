@@ -309,6 +309,8 @@ Abra `Web.Secrets.config` y configure su clave de inferencia autorizada o utilic
 #### Paso 6: Correo transaccional simulado en desarrollo
 La aplicación incluye `SimulatedEmailService`. En desarrollo local no se requiere contratar servicios externos de correo: los enlaces de confirmación y restablecimiento se guardan automáticamente como archivos estructurados en la carpeta local `App_Data/EmailOutbox/` con costo $0 USD.
 
+Para entrega real existen dos adaptadores HTTP que conviven y se eligen con `EcoMix:EmailProvider`: `HttpApi` para Resend y `Brevo` para la API v3 de Brevo (`BrevoTransactionalEmailSender`, BREVO-H02). Brevo requiere `EcoMix:Brevo:ApiKey`, `EcoMix:Email:FromAddress` con un remitente verificado y, opcionalmente, `EcoMix:Email:FromName`. El modo piloto reutiliza `EcoMix:HttpEmail:PilotMode` y `EcoMix:HttpEmail:PilotRecipient`. Las claves solo van en `Web.Secrets.config`, excluido de Git, como muestra [`Web.Secrets.example.config`](Web.Secrets.example.config). Sin clave o con un remitente de `brevosend.com` o `resend.dev` el envío real queda cerrado, y los flujos públicos siguen dependiendo de `EcoMix:EnablePublicRegistration` y `EcoMix:EnablePublicRecovery`, ambos en `false`.
+
 #### Paso 7: Provisión manual del primer Administrador (D-10)
 Registre una cuenta inicial mediante la interfaz web de registro (ej. `joamedina@upt.pe`) y confirme su cuenta. Luego, ejecute la rutina controlada de bootstrap:
 ```powershell
@@ -390,6 +392,8 @@ El proyecto cuenta con una infraestructura de pruebas automatizadas modular y re
 | **Suite 05** | `05_Security_Concurrency_Tests.ps1` | Seguridad y Concurrencia | Concurrencia de cambio de rol con 1 y 2 administradores activos, revalidación de `SecurityStamp`, provisión con `sp_getapplock` ('EcoMix_Admin_Bootstrap_Lock'), bloqueo de admin deshabilitado y script DDL. | **14/14 PASS** |
 | **Suite 06** | `06_Full_Regression_H01_H04.ps1` | Regresión Funcional | Inmutabilidad de snapshots ante alteraciones de catálogo, aislamiento de mezclas en dashboard personal, flujo de autenticación y estadísticas agregadas. | **7/7 PASS** |
 | **Suite 07** | `07_Real_Http_IisExpress_Tests.ps1` | HTTP Real en IIS Express | Servidor real en puerto 58085: GET anónimo 302, Login con cookie `.AspNet.ApplicationCookie`, POST sin CSRF rechazado (500), POST con CSRF aceptado (302), IDOR 403 y revocación inmediata hacia `Login?disabled=1`. | **7/7 PASS** |
+| **Suite 08** | `08_Email_Brevo_Transport_Tests.ps1` | Transporte Brevo / Mocks | Contrato `POST /v3/smtp/email` con `api-key`, `messageId`, errores 400/401/403/429/5xx, timeout, redirección, validación previa, piloto, registros saneados, fábrica, guardas públicas y regresión de Resend. Independiente del orquestador. | **44/44 PASS** |
+| **Suite 09** | `09_Email_Brevo_Identity_Tests.ps1` | Identity + Brevo / LocalDB desechable | Alta con rol `Registrado`, fallo del proveedor con cuenta pendiente, confirmación, token manipulado, restablecimiento de un solo uso con `SecurityStamp` renovado y ausencia de tokens en Trace. Crea y retira `EcomixIA_BrevoH02_Test`. | **9/9 PASS** |
 | **TOTAL** | `Run_All_Tests.ps1` | **7 Suites Modulares** | **Ejecutado sobre bases de ensayo aisladas (`EcomixIA_Trial` y `EcomixIA_Test`)** | **80/80 PASS (100%)** |
 
 ### 8.2 Ejecución Segura de la Suite Completa

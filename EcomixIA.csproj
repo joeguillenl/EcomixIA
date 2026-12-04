@@ -169,6 +169,7 @@
     <Compile Include="Services\IRequestRateLimiter.cs" />
     <Compile Include="Services\RequestRateLimiter.cs" />
     <Compile Include="Services\SmtpTransactionalEmailSender.cs" />
+    <Compile Include="Services\BrevoTransactionalEmailSender.cs" />
     <Compile Include="Services\HttpApiTransactionalEmailSender.cs" />
     <Compile Include="Services\TransactionalEmailSenderFactory.cs" />
     <Compile Include="Models\AuditEvent.cs" />
