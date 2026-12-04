@@ -1,20 +1,19 @@
 # Próxima tarea
 
-**SIM-H03 · Refinamiento visual del simulador.**
+**SEC-SIM-01 · Acceso anónimo al simulador.**
 
-Pendiente de autorización sobre `master` (`c4ed00d`), donde SIM-H02 quedó integrado mediante PR #13. BREVO-H02 queda como checkpoint local independiente en `feat/ecomix-brevo-email`. [Diseño SIM-H01](HANDOFF.md#sim-h01--diseño-del-simulador) · [Validación SIM-H02](HANDOFF.md#sim-h02--implementación-visual-validada-en-local)
+Pendiente de autorización. SIM-H03 y SIM-H04 están certificados en checkpoints locales de `feat/ecomix-simulador-refinement`. `MezclasController.Simulador` y `SimularAjax` admiten visitantes anónimos, pese a que el README declara una redirección a Login. [Traspaso SIM-H04](HANDOFF.md#sim-h04--certificación-final-del-simulador)
 
 ## Criterios de aceptación
 
-- Partir de una rama nueva desde `master` y limitar el cambio a [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml) salvo justificación.
-- Reutilizar los 13 casos aprobados de SIM-H02 como regresión, con mocks locales y sin inferencias reales en Azure.
-- Conservar el contrato ML, los siete campos, los mensajes saneados 400/422/504 y la referencia de auditoría.
-- Verificar escritorio, móvil y teclado, y registrar capturas fuera de Git.
+- Confirmar con el operador la política de acceso esperada para el simulador.
+- Si corresponde, exigir los roles `Registrado` o `Administrador` en el GET, el POST tradicional y `SimularAjax`, sin cambiar el contrato ML.
+- Verificar con mocks la redirección anónima a Login, el `401` o la redirección en AJAX, y el acceso de los roles autorizados, reutilizando las certificaciones de SIM-H03 y SIM-H04.
 
 ## Pendientes de continuidad
 
-- **SIM-H04:** certificación final del simulador.
-- **BREVO-H02 · Publicación de la rama.** Checkpoint local en `feat/ecomix-brevo-email`, sin push. Requiere revisión y autorización.
+- **SIM-H03/H04 · Publicación de la rama.** Los checkpoints locales están en `feat/ecomix-simulador-refinement`, sin push. Requiere revisión y autorización.
+- **DB-SETUP-01:** `EcomixIA_Full_Setup.sql` no crea `Materials.DensidadRelativa` ni `Materials.Notas`. Revisarlo junto con EF6-MIG-01.
 - **BREVO-H03/H04:** publicación controlada y activación pública. Requieren autenticar el dominio remitente, confirmar `From`, revisar las IP autorizadas de la API de Brevo y autorización propia.
 - **EF6-MIG-01 · Incidencia de migraciones.** `ApplicationDbContext.Database.Create()` informa cambios de modelo pendientes frente a las migraciones. Diagnosticar sin aplicar migraciones ni tocar bases existentes.
 - **BREVO-H02-L1 · Limitación de la suite 09.** Usa un contexto mínimo de Identity, sin las tablas de la aplicación ni `AuditEvents`. Ampliarla al contexto completo cuando se resuelva EF6-MIG-01.
