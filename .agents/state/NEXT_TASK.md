@@ -1,9 +1,8 @@
 # Próxima tarea
 
-**H02-A4-C2 · Cerrar la observación de ACR y emitir dictamen de retiro.** La ventana inicial termina el **5 de diciembre de 2026 a las 00:31 de Lima**. La eliminación de ACR requiere autorización específica. [Recuperación local certificada](HANDOFF.md#h02-a4-c-r--recuperación-local-certificada)
+**SIM-H03 · Revisar la experiencia visual y de uso del simulador.** Apto para iniciar según SIM-H02. Pendiente de autorización sobre `feat/ecomix-simulador-ux`. [Dictamen y capturas](HANDOFF.md#sim-h02--implementación-visual-validada-en-local)
 
 ## Criterios de aceptación
 
-- Verificar los pulls totales y exitosos en Azure Monitor para la ventana completa. Ampliarla si hay actividad, huecos de datos o ciclos de consumo más largos.
-- Revalidar la estabilidad de GHCR, la vigencia del PAT, el acceso a las dos copias que comparten disco y el presupuesto acumulado frente al tope de USD 17,00.
-- Emitir el dictamen con la ruta de reversión disponible. Mantener ACR y la identidad de la ACA hasta una autorización específica. [Recuperación bajo demanda](HANDOFF.md#recuperación-en-azure-bajo-demanda)
+- Revisar la lectura de la meta, las probetas y los avisos en escritorio y móvil con las capturas D05, D06 y `422`. Registrar los ajustes priorizados.
+- Si se aprueban ajustes, preservar el contrato ML y la cobertura de SIM-H02. Usar solo los casos archivados y las respuestas simuladas para comprobaciones visuales.

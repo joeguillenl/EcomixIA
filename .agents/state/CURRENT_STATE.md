@@ -1,6 +1,6 @@
 # Estado actual de EcoMix IA
 
-**4 de diciembre de 2026, hora de Lima.** MVC publicado desde el checkpoint `d84f925` de `master` sobre `eab582d`. EMAIL-H02-C verificó en Azure el ensamblado preparado en EMAIL-H02-B. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#email-h02-c--publicación-controlada)
+**4 de diciembre de 2026, hora de Lima.** MVC `master` en `c2dade1`, con el Release de `d84f925` verificado en Azure por EMAIL-H02-C. SIM-H02 consolidado en `feat/ecomix-simulador-ux` sobre `c2dade1`, con la continuidad de DEPLOY-H05 y la validación local de 13 casos. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#sim-h02--implementación-visual-validada-en-local)
 
 ## Operación en Azure
 
@@ -13,9 +13,9 @@
 
 1. **AUTH-H01 · Completado.** Acceso personal del administrador y alta auditada de las dos cuentas demo certificados en Azure. Las credenciales individuales quedaron en Credential Manager para uso manual del operador. [Traspaso](HANDOFF.md#auth-h01-c--alta-y-certificación-en-azure)
 2. **EMAIL-H02-C · Publicación certificada.** Release desplegado mediante Microsoft Entra y validado con correo simulado y guardas cerradas. La activación pública de Resend sigue **NO APTA** sin dominio verificado. [Dictamen](HANDOFF.md#email-h02-c--publicación-controlada)
-3. **H02-A4-C2 · Infraestructura independiente.** H02-A4-C-R certificó la recuperación local. El retiro de ACR sigue **NO APTO** hasta evaluar Azure Monitor sobre la ventana completa, cuya primera lectura de cierre corresponde al 5 de diciembre a las 00:31 de Lima. El retiro requiere autorización propia. [Próxima tarea](NEXT_TASK.md) · [Ensayo y criterios](HANDOFF.md#h02-a4-c-r--recuperación-local-certificada)
-4. **DEPLOY-H05/H01-B3-B · Certificación funcional.** Reutilizar el cierre DEPLOY-H04 y las pruebas locales. Certificar roles, flujos y aislamiento por propietario con cuentas de ensayo autorizadas. La inferencia real requiere autorización expresa. [Certificación previa](HANDOFF.md#deploy-h04-rec)
-5. **SIM-H01–H04 · Rediseño visual del simulador.** Partir de la vista actual y conservar el contrato ML y los comportamientos certificados. [Simulador](../../Views/Mezclas/Simulador.cshtml)
+3. **DEPLOY-H05/H01-B3-B · Evidencia consolidada.** Roles y aislamiento en Azure, CRUD en QA y dos inferencias reales históricas respaldan el inicio de SIM-H01. Los pendientes del App Service y la correlación operativa del simulador se mantienen en el traspaso. [Dictamen](HANDOFF.md#deploy-h05--cierre-documental-de-certificación-funcional)
+4. **SIM-H02 · Implementación visual validada.** Meta, finalidad, prioridad y probetas incorporadas. Chrome e IIS Express verificaron D05, D06 y los estados de error con mocks locales. **APTO para SIM-H03** con 13 PASS y 0 FAIL. [Validación](HANDOFF.md#sim-h02--implementación-visual-validada-en-local) · [Próxima tarea](NEXT_TASK.md)
+5. **H02-A4-C2 · Infraestructura independiente.** H02-A4-C-R certificó la recuperación local. El retiro de ACR sigue **NO APTO** hasta evaluar Azure Monitor sobre la ventana completa, cuya primera lectura de cierre corresponde al 5 de diciembre a las 00:31 de Lima. El retiro requiere autorización propia. [Ensayo y criterios](HANDOFF.md#h02-a4-c-r--recuperación-local-certificada)
 6. **LLM-H01–H03 · Recomendaciones inteligentes.** Definir el alcance y validar con datos de ensayo antes de integrar un proveedor o realizar llamadas con posible costo.
 7. **H01-C2/C3 · Mejoras generales y regresión.** Retomar las cinco mejoras de UX pendientes y certificar los diez casos previstos sobre la base QA aislada. [Continuidad H01-C](HANDOFF.md#continuidad-local-h01-c)
 
