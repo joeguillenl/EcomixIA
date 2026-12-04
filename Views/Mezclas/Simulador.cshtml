@@ -13,6 +13,20 @@
         new { Id = "7d", Dias = 7, Valor = initP7, Clase = "sim-probeta-temprana" },
         new { Id = "28d", Dias = 28, Valor = initP28, Clase = "sim-probeta-referencia" }
     };
+    // Marcas del eje común: cinco tramos iguales desde 0 hasta la escala.
+    var marcasEje = Enumerable.Range(0, 6).Select(i => escalaProbetas * i / 5m).ToList();
+    var ratiosIniciales = Model.Resultado?.MixRatios;
+    // Etiquetas en español para los campos del contrato ML que citan las advertencias.
+    var camposMl = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "cement", "Cemento Portland" },
+        { "blast_furnace_slag", "Escoria de alto horno" },
+        { "fly_ash", "Ceniza volante / Puzolana" },
+        { "water", "Agua de mezclado" },
+        { "superplasticizer", "Aditivo superplastificante" },
+        { "coarse_aggregate", "Agregado grueso" },
+        { "fine_aggregate", "Agregado fino" }
+    };
 }
 
 <style>
@@ -71,11 +85,56 @@
     .sim-contexto legend {
         float: none;
         width: auto;
+        padding: 0 .4rem;
+        margin-bottom: .35rem;
     }
     .sim-contexto-campos {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+        grid-template-columns: 1fr;
         gap: .75rem;
+    }
+    @@media (min-width: 576px) {
+        .sim-contexto-campos {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    .sim-presets {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+    }
+    .sim-presets-botones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
+    @@media (max-width: 575.98px) {
+        .sim-presets-botones {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            width: 100%;
+            padding-bottom: .25rem;
+            scroll-snap-type: x proximity;
+        }
+        .sim-presets-botones > .btn {
+            flex: 0 0 auto;
+            white-space: nowrap;
+            scroll-snap-align: start;
+        }
+    }
+    .sim-grupo-titulo {
+        margin: 1.1rem 0 .5rem;
+        padding-bottom: .25rem;
+        border-bottom: 1px solid #e2e8f0;
+        color: #475569;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .sim-grupo-titulo:first-child {
+        margin-top: 0;
     }
     .sim-contexto-campos > div {
         min-width: 0;
@@ -104,13 +163,36 @@
     }
     .sim-probeta-grafico {
         position: relative;
-        width: min(100%, 6.5rem);
-        height: 7.5rem;
+        width: min(100%, 9rem);
+        height: 8.5rem;
         margin: .85rem auto .75rem;
+    }
+    .sim-probeta-eje {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 1.75rem;
+        border-right: 1px solid #b6c3cc;
+    }
+    .sim-probeta-eje span {
+        position: absolute;
+        right: .3rem;
+        transform: translateY(50%);
+        color: #64748b;
+        font-size: .6rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+    .sim-probeta-eje span::after {
+        position: absolute;
+        top: 50%;
+        right: -.3rem;
+        width: .22rem;
+        border-top: 1px solid #b6c3cc;
+        content: "";
     }
     .sim-probeta-cilindro {
         position: absolute;
-        inset: 0 1.6rem 0 .25rem;
+        inset: 0 2.5rem 0 2.1rem;
         overflow: hidden;
         border: 1px solid #8597a3;
         border-radius: 50% / 9%;
@@ -133,18 +215,56 @@
     .sim-probeta-marca {
         position: absolute;
         right: 0;
-        left: 0;
+        left: 1.75rem;
+        z-index: 1;
         border-top: 2px dashed #263648;
     }
     .sim-probeta-marca span {
         position: absolute;
-        top: .12rem;
+        bottom: .15rem;
         right: 0;
-        padding: 0 .12rem;
-        background: #f5faf7;
+        white-space: nowrap;
         color: #263648;
-        font-size: .65rem;
+        font-size: .62rem;
         font-weight: 700;
+        line-height: 1.1;
+        text-align: right;
+    }
+    .sim-comparacion {
+        display: flex;
+        align-items: flex-start;
+        gap: .6rem;
+    }
+    .sim-comparacion-icono {
+        flex: 0 0 auto;
+        font-size: 1.1rem;
+        line-height: 1.4;
+    }
+    #simResultadoMeta {
+        font-size: 1.05rem;
+    }
+    .sim-ratios {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .35rem 1rem;
+        margin: .5rem 0 0;
+        font-size: .85rem;
+    }
+    .sim-ratios dt {
+        color: #475569;
+        font-weight: 600;
+    }
+    .sim-ratios dd {
+        margin: 0;
+        color: #1e293b;
+        font-weight: 600;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .sim-advertencia-detalle {
+        color: #64748b;
+        font-size: .75rem;
     }
     .sim-probeta-valor {
         color: var(--sim-probeta-color);
@@ -181,18 +301,18 @@
     }
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div class="flex-grow-1" style="min-width: 0; flex-basis: 16rem;">
         <h1 class="h3 mb-1 fw-bold text-dark d-flex align-items-center gap-2">
             <i class="bi bi-cpu text-success" aria-hidden="true"></i>
             <span>Simulador de Resistencia con IA</span>
         </h1>
         <p class="text-secondary small mb-0">
-            Estimación de resistencia a compresión (7 y 28 días) conectada al modelo <strong>VotingEnsemble</strong> en Azure Container Apps (Chile Central).
+            Estimación de resistencia a compresión a 7 y 28 días con el modelo <strong>VotingEnsemble</strong> de EcoMix IA.
         </p>
     </div>
     <div>
-        @Html.ActionLink("Volver a Mezclas", "Index", "Mezclas", null, new { @class = "btn btn-outline-secondary px-3" })
+        @Html.ActionLink("Volver a Mezclas", "Index", "Mezclas", null, new { @class = "btn btn-sm btn-outline-secondary px-3 text-nowrap" })
     </div>
 </div>
 
@@ -215,20 +335,22 @@
 <!-- Presets de Pruebas Rápidas -->
 <div class="card shadow-sm border-0 mb-4 bg-light" style="border-radius: 10px; border: 1px solid #e2e8f0 !important;">
     <div class="card-body py-2 px-3">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="small fw-semibold text-secondary"><i class="bi bi-magic me-1" aria-hidden="true"></i> Dosificaciones de prueba:</span>
-            <button type="button" class="btn btn-sm btn-outline-success" onclick="cargarPreset('canonica')">
-                <i class="bi bi-bookmark-check" aria-hidden="true"></i> Canónica (280 kg cto)
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-success" onclick="cargarPreset('ecologica')">
-                <i class="bi bi-tree" aria-hidden="true"></i> Ecológica (54.5% SCM)
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-dark" onclick="cargarPreset('estructural')">
-                <i class="bi bi-building" aria-hidden="true"></i> Alta resistencia (360 kg cto)
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="cargarPreset('invalida')">
-                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Inválida (Error 422)
-            </button>
+        <div class="sim-presets" role="group" aria-labelledby="simPresetsTitulo">
+            <span id="simPresetsTitulo" class="small fw-semibold text-secondary"><i class="bi bi-magic me-1" aria-hidden="true"></i> Dosificaciones de prueba:</span>
+            <div class="sim-presets-botones">
+                <button type="button" class="btn btn-sm btn-outline-success" onclick="cargarPreset('canonica')">
+                    <i class="bi bi-bookmark-check" aria-hidden="true"></i> Canónica (280 kg cto)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-success" onclick="cargarPreset('ecologica')">
+                    <i class="bi bi-tree" aria-hidden="true"></i> Ecológica (54,5 % SCM)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-dark" onclick="cargarPreset('estructural')">
+                    <i class="bi bi-building" aria-hidden="true"></i> Alta resistencia (360 kg cto)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="cargarPreset('invalida')">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Inválida (validación local)
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -251,7 +373,7 @@
                         <div>
                             <label for="simMeta28" class="form-label small fw-semibold">Meta a 28 días (MPa)</label>
                             <input type="number" inputmode="decimal" step="any" id="simMeta28" class="form-control" aria-describedby="simMetaAyuda simMetaError" />
-                            <p id="simMetaAyuda" class="form-text mb-0">Opcional, para comparar la estimación.</p>
+                            <p id="simMetaAyuda" class="form-text mb-0">Opcional.</p>
                             <p id="simMetaError" class="small text-danger mt-1 mb-0" hidden>Ingresa una meta mayor que 0 MPa.</p>
                         </div>
                         <div>
@@ -281,6 +403,7 @@
                     @Html.HiddenFor(m => m.MezclaOrigenId)
                     @Html.HiddenFor(m => m.MezclaOrigenNombre)
 
+                    <h6 class="sim-grupo-titulo">Cementantes</h6>
                     <div class="row g-3">
                         <div class="col-md-6">
                             @Html.LabelFor(m => m.Cemento, new { @class = "form-label small fw-semibold text-dark", @for = "inCemento" })
@@ -290,16 +413,6 @@
                             </div>
                             @Html.ValidationMessageFor(m => m.Cemento, "", new { @class = "text-danger small" })
                         </div>
-
-                        <div class="col-md-6">
-                            @Html.LabelFor(m => m.Agua, new { @class = "form-label small fw-semibold text-dark", @for = "inAgua" })
-                            <div class="input-group">
-                                @Html.TextBoxFor(m => m.Agua, new { @class = "form-control", type = "number", step = "any", id = "inAgua", oninput = "calcularTotales()" })
-                                <span class="input-group-text small text-secondary">kg/m³</span>
-                            </div>
-                            @Html.ValidationMessageFor(m => m.Agua, "", new { @class = "text-danger small" })
-                        </div>
-
                         <div class="col-md-6">
                             @Html.LabelFor(m => m.EscoriaAltoHorno, new { @class = "form-label small fw-semibold text-dark", @for = "inEscoria" })
                             <div class="input-group">
@@ -308,7 +421,6 @@
                             </div>
                             @Html.ValidationMessageFor(m => m.EscoriaAltoHorno, "", new { @class = "text-danger small" })
                         </div>
-
                         <div class="col-md-6">
                             @Html.LabelFor(m => m.CenizaVolante, new { @class = "form-label small fw-semibold text-dark", @for = "inCeniza" })
                             <div class="input-group">
@@ -317,7 +429,28 @@
                             </div>
                             @Html.ValidationMessageFor(m => m.CenizaVolante, "", new { @class = "text-danger small" })
                         </div>
-
+                    </div>
+                    <h6 class="sim-grupo-titulo">Agua y aditivo</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.Agua, new { @class = "form-label small fw-semibold text-dark", @for = "inAgua" })
+                            <div class="input-group">
+                                @Html.TextBoxFor(m => m.Agua, new { @class = "form-control", type = "number", step = "any", id = "inAgua", oninput = "calcularTotales()" })
+                                <span class="input-group-text small text-secondary">kg/m³</span>
+                            </div>
+                            @Html.ValidationMessageFor(m => m.Agua, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.Superplastificante, new { @class = "form-label small fw-semibold text-dark", @for = "inSp" })
+                            <div class="input-group">
+                                @Html.TextBoxFor(m => m.Superplastificante, new { @class = "form-control", type = "number", step = "any", id = "inSp", oninput = "calcularTotales()" })
+                                <span class="input-group-text small text-secondary">kg/m³</span>
+                            </div>
+                            @Html.ValidationMessageFor(m => m.Superplastificante, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+                    <h6 class="sim-grupo-titulo">Agregados</h6>
+                    <div class="row g-3">
                         <div class="col-md-6">
                             @Html.LabelFor(m => m.AgregadoGrueso, new { @class = "form-label small fw-semibold text-dark", @for = "inGrueso" })
                             <div class="input-group">
@@ -326,7 +459,6 @@
                             </div>
                             @Html.ValidationMessageFor(m => m.AgregadoGrueso, "", new { @class = "text-danger small" })
                         </div>
-
                         <div class="col-md-6">
                             @Html.LabelFor(m => m.AgregadoFino, new { @class = "form-label small fw-semibold text-dark", @for = "inFino" })
                             <div class="input-group">
@@ -334,15 +466,6 @@
                                 <span class="input-group-text small text-secondary">kg/m³</span>
                             </div>
                             @Html.ValidationMessageFor(m => m.AgregadoFino, "", new { @class = "text-danger small" })
-                        </div>
-
-                        <div class="col-12">
-                            @Html.LabelFor(m => m.Superplastificante, new { @class = "form-label small fw-semibold text-dark", @for = "inSp" })
-                            <div class="input-group">
-                                @Html.TextBoxFor(m => m.Superplastificante, new { @class = "form-control", type = "number", step = "any", id = "inSp", oninput = "calcularTotales()" })
-                                <span class="input-group-text small text-secondary">kg/m³</span>
-                            </div>
-                            @Html.ValidationMessageFor(m => m.Superplastificante, "", new { @class = "text-danger small" })
                         </div>
                     </div>
 
@@ -378,12 +501,8 @@
                 }
             </div>
         </div>
-    </div>
-
-    <!-- Panel Derecho: Guía Rápida, Estados y Resultados de Inferencia -->
-    <div class="col-lg-6" id="simSalida" aria-busy="false">
         <!-- Guía rápida de componentes (Fase 3 UX) -->
-        <details class="card sim-detalle shadow-sm border-0 mb-3" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
+        <details class="card sim-detalle shadow-sm border-0 mt-3" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
             <summary class="bg-white fw-semibold small py-2 px-3">Guía rápida de componentes</summary>
             <div class="card-body p-2 pt-0">
                 <div class="table-responsive" style="overflow-x: hidden;">
@@ -444,7 +563,10 @@
                 </div>
             </div>
         </details>
+    </div>
 
+    <!-- Panel Derecho: Estados y Resultados de Inferencia -->
+    <div class="col-lg-6" id="simSalida" aria-busy="false">
         <!-- Estado de Carga / Spinner -->
         <div id="panelCarga" class="card shadow-sm border-0 d-none text-center p-5 justify-content-center align-items-center mb-4" style="border-radius: 12px; border: 1px solid #e2e8f0 !important; background: #fff;">
             <div class="spinner-border text-success mb-3" aria-hidden="true"></div>
@@ -456,7 +578,7 @@
         <div id="panelError" class="card shadow-sm border-danger border-2 mb-4 @(string.IsNullOrEmpty(Model.ErrorMensaje) ? "d-none" : "")" style="border-radius: 12px;">
             <div class="card-header bg-danger text-white py-2 d-flex align-items-center gap-2">
                 <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                <strong>Error en la predicción</strong>
+                <strong id="simTituloError" tabindex="-1">Error en la predicción</strong>
             </div>
             <div class="card-body">
                 <p id="txtErrorMensaje" class="mb-2 text-danger fw-semibold">@Model.ErrorMensaje</p>
@@ -473,6 +595,7 @@
                     </ul>
                 </div>
                 <div id="txtErrorRequestId" class="small text-secondary font-monospace mt-2 d-none"></div>
+                <p class="small text-secondary mt-2 mb-0">Revisa la dosificación y vuelve a simular. Si el problema continúa, comparte la referencia de seguimiento.</p>
             </div>
         </div>
 
@@ -481,10 +604,10 @@
             <div class="card-header bg-white py-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
                 <h5 class="card-title mb-0 fw-semibold text-success d-flex align-items-center gap-2">
                     <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
-                    <span>Resistencia estimada</span>
+                    <span id="simTituloResultado" tabindex="-1">Resistencia estimada</span>
                 </h5>
                 <span class="badge text-bg-light border text-secondary" id="badgeLatencia">
-                    <i class="bi bi-speedometer2" aria-hidden="true"></i> @(Model.LatenciaMs) ms
+                    Latencia @(Model.LatenciaMs) ms
                 </span>
             </div>
             <div class="card-body">
@@ -497,13 +620,21 @@
                         <figure class="sim-probeta @probeta.Clase">
                             <figcaption class="fw-semibold small">A @probeta.Dias días</figcaption>
                             <div class="sim-probeta-grafico" aria-hidden="true">
+                                <div class="sim-probeta-eje" data-eje>
+                                    @foreach (var marca in marcasEje)
+                                    {
+                                        <span style="bottom: @((marca / escalaProbetas * 100m).ToString("0.##", culturaDatos))%">@marca.ToString("0.#", culturaValores)</span>
+                                    }
+                                </div>
                                 <div class="sim-probeta-cilindro">
                                     <div id="simRelleno@(probeta.Id)" class="sim-probeta-relleno" style="height: @(altura.ToString("0.##", culturaDatos))%"></div>
                                 </div>
-                                @if (probeta.Dias == 28)
-                                {
-                                    <div id="simMarcaMeta" class="sim-probeta-marca" hidden><span>Meta</span></div>
-                                }
+                                <div id="@(probeta.Dias == 28 ? "simMarcaMeta" : "simMarcaMeta7d")" class="sim-probeta-marca" hidden>
+                                    @if (probeta.Dias == 28)
+                                    {
+                                        <span>Meta</span>
+                                    }
+                                </div>
                             </div>
                             <div id="res@(probeta.Id)" class="sim-probeta-valor">@(probeta.Valor.HasValue ? probeta.Valor.Value.ToString("0.00", culturaValores) + " MPa" : "No disponible")</div>
                         </figure>
@@ -520,56 +651,36 @@
                     </span>
                 </div>
                 <div id="simComparacion" class="sim-comparacion mb-4" role="status" aria-atomic="true">
-                    <p id="simResultadoMeta" class="fw-semibold mb-0">Indica una meta para comparar a 28 días.</p>
-                    <p id="simBrechaMeta" class="small mb-0" hidden></p>
+                    <span id="simIconoMeta" class="sim-comparacion-icono" aria-hidden="true"></span>
+                    <div>
+                        <p id="simResultadoMeta" class="fw-semibold mb-0">Indica una meta para comparar a 28 días.</p>
+                        <p id="simBrechaMeta" class="small mb-0" hidden></p>
+                    </div>
                 </div>
 
                 <!-- 4. Ratios Físicos de la Mezcla -->
-                <h6 class="fw-semibold text-secondary small text-uppercase mb-2">Ratios Físicos de la Mezcla</h6>
-                <div class="table-responsive mb-4">
-                    <table class="table table-sm table-bordered align-middle small mb-0">
-                        <tbody>
-                            <tr>
-                                <th class="table-light w-50">Relación Agua/Cemento (a/c)</th>
-                                <td class="text-end fw-semibold" id="ratioAc">
-                                    @(Model.Resultado?.MixRatios?.WaterCementRatio.HasValue == true
-                                        ? Model.Resultado.MixRatios.WaterCementRatio.Value.ToString("0.0000")
-                                        : "-- (N/A sin cemento)")
-                                </td>
-                            </tr>
-                            <tr>
-                                <th class="table-light">Relación Agua/Cementante (a/b)</th>
-                                <td class="text-end fw-semibold" id="ratioAb">
-                                    @(Model.Resultado?.MixRatios?.WaterBinderRatio?.ToString("0.0000") ?? "--")
-                                </td>
-                            </tr>
-                            <tr>
-                                <th class="table-light">Material Cementante Total</th>
-                                <td class="text-end fw-semibold" id="ratioCementante">
-                                    @(Model.Resultado?.MixRatios?.TotalCementitiousContentKgM3.HasValue == true ? Model.Resultado.MixRatios.TotalCementitiousContentKgM3.Value.ToString("0.0") + " kg/m³" : "--")
-                                </td>
-                            </tr>
-                            <tr>
-                                <th class="table-light">Sustitución de Clínker por SCM</th>
-                                <td class="text-end fw-bold text-success" id="ratioScm">
-                                    @(Model.Resultado?.MixRatios?.ScmReplacementPercentage.HasValue == true ? Model.Resultado.MixRatios.ScmReplacementPercentage.Value.ToString("0.00") + " %" : "--")
-                                </td>
-                            </tr>
-                            <tr>
-                                <th class="table-light">Masa Total Verificada</th>
-                                <td class="text-end fw-semibold" id="ratioMasa">
-                                    @(Model.Resultado?.MixRatios?.TotalMassKgM3.HasValue == true ? Model.Resultado.MixRatios.TotalMassKgM3.Value.ToString("0.0") + " kg/m³" : "--")
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <details class="sim-detalle border-top pt-3 mb-3 small">
+                    <summary class="fw-semibold text-dark">Detalle técnico de la mezcla</summary>
+                    <dl class="sim-ratios">
+                        <dt>Relación agua/cemento (a/c)</dt>
+                        <dd id="ratioAc">@(ratiosIniciales?.WaterCementRatio.HasValue == true ? ratiosIniciales.WaterCementRatio.Value.ToString("0.000", culturaValores) : "-- (N/A sin cemento)")</dd>
+                        <dt>Relación agua/cementante (a/b)</dt>
+                        <dd id="ratioAb">@(ratiosIniciales?.WaterBinderRatio.HasValue == true ? ratiosIniciales.WaterBinderRatio.Value.ToString("0.000", culturaValores) : "--")</dd>
+                        <dt>Material cementante total</dt>
+                        <dd id="ratioCementante">@(ratiosIniciales?.TotalCementitiousContentKgM3.HasValue == true ? ratiosIniciales.TotalCementitiousContentKgM3.Value.ToString("0.0", culturaValores) + " kg/m³" : "--")</dd>
+                        <dt>Sustitución de clínker por SCM</dt>
+                        <dd id="ratioScm" class="text-success">@(ratiosIniciales?.ScmReplacementPercentage.HasValue == true ? ratiosIniciales.ScmReplacementPercentage.Value.ToString("0.0", culturaValores) + " %" : "--")</dd>
+                        <dt>Masa total verificada</dt>
+                        <dd id="ratioMasa">@(ratiosIniciales?.TotalMassKgM3.HasValue == true ? ratiosIniciales.TotalMassKgM3.Value.ToString("0.0", culturaValores) + " kg/m³" : "--")</dd>
+                    </dl>
+                </details>
 
                 <!-- 5. Advertencias Técnicas y Dominio del Modelo (H01-C) -->
                 <div id="contenedorAdvertencias" class="@(Model.Resultado?.Warnings?.Any() == true ? "" : "d-none") mb-4">
                     <h6 class="fw-semibold text-secondary small text-uppercase mb-2 d-flex align-items-center gap-1">
                         <i class="bi bi-shield-exclamation text-warning" aria-hidden="true"></i>
-                        <span>Advertencias Técnicas y Dominio del Modelo</span>
+                        <span>Advertencias técnicas y dominio del modelo</span>
+                        <span id="advCantidad" class="badge text-bg-light border text-secondary">@(Model.Resultado?.Warnings?.Count ?? 0)</span>
                     </h6>
                     <div id="listaAdvertencias">
                         @if (Model.Resultado?.Warnings != null)
@@ -577,23 +688,29 @@
                             foreach (var w in Model.Resultado.Warnings)
                             {
                                 var isOod = w.Code != null && w.Code.StartsWith("WARN_OOD_", StringComparison.OrdinalIgnoreCase);
-                                var alertClass = isOod ? "alert-warning border-warning" : (w.Severity == "info" ? "alert-info border-info" : "alert-warning border-warning");
-                                var badgeClass = isOod ? "bg-warning text-dark" : (w.Severity == "info" ? "bg-info text-dark" : "bg-warning text-dark");
-                                var badgeText = isOod ? "Extrapolación OOD" : "Recomendación Tecnológica";
+                                var sev = (w.Severity ?? "warning").ToLowerInvariant();
+                                var esInfo = !isOod && sev == "info";
+                                var esCritica = !isOod && (sev == "error" || sev == "critical");
+                                var alertClass = esInfo ? "alert-info border-info" : (esCritica ? "alert-danger border-danger" : "alert-warning border-warning");
+                                var badgeClass = esInfo ? "bg-info text-dark" : (esCritica ? "bg-danger" : "bg-warning text-dark");
+                                var badgeText = isOod ? "Fuera del dominio del modelo" : (esInfo ? "Informativa" : (esCritica ? "Crítica" : "Atención"));
+                                var campo = string.IsNullOrEmpty(w.Field) ? null : (camposMl.ContainsKey(w.Field) ? camposMl[w.Field] : w.Field);
                                 <div class="alert @alertClass py-2 px-3 small mb-2">
-                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-1 fw-bold">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1 fw-bold">
                                         <span class="badge @badgeClass">@badgeText</span>
-                                        <span class="font-monospace small">[@w.Code]</span>
-                                        @if (!string.IsNullOrEmpty(w.Field))
+                                        @if (campo != null)
                                         {
-                                            <span>@w.Field</span>
-                                        }
-                                        @if (!string.IsNullOrEmpty(w.ReferenceBoundary))
-                                        {
-                                            <span class="text-secondary fw-normal ms-1">(Límite ref: @w.ReferenceBoundary)</span>
+                                            <span>@campo</span>
                                         }
                                     </div>
-                                    <div class="text-secondary">@w.Message</div>
+                                    <div class="text-dark">@w.Message</div>
+                                    <div class="sim-advertencia-detalle mt-1">
+                                        Código: <span class="font-monospace">@w.Code</span>
+                                        @if (!string.IsNullOrEmpty(w.ReferenceBoundary))
+                                        {
+                                            <text> · Límite de referencia: @w.ReferenceBoundary</text>
+                                        }
+                                    </div>
                                 </div>
                             }
                         }
@@ -629,7 +746,7 @@
                 <!-- 7. Aviso de Uso Orientativo (Disclaimer) -->
                 <div class="alert alert-light border small text-muted mb-0 mt-3 p-2">
                     <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                    <strong>Aviso Técnico y Limitaciones:</strong> Las estimaciones corresponden a inferencias estadísticas del modelo VotingEnsemble (R² = 0.912) calibrado con el dataset UCI 165. Estos valores tienen carácter referencial y académico; no sustituyen el diseño empírico ni los ensayos normalizados de laboratorio (NTP 339.034 / ASTM C39).
+                    <strong>Aviso Técnico y Limitaciones:</strong> Las estimaciones corresponden a inferencias estadísticas del modelo VotingEnsemble (R² = 0,912) calibrado con el dataset UCI 165. Estos valores tienen carácter referencial y académico; no sustituyen el diseño empírico ni los ensayos normalizados de laboratorio (NTP 339.034 / ASTM C39).
                 </div>
                 <details class="sim-detalle border-top pt-3 mt-3 small">
                     <summary class="fw-semibold text-dark">Recomendaciones futuras</summary>
@@ -721,9 +838,9 @@
         var scmPct = binder > 0 ? ((s + f) / binder * 100) : 0;
         var ac = c > 0 ? (w / c) : null;
 
-        document.getElementById('lblMasaTotal').textContent = masaTotal.toFixed(1) + ' kg/m³';
-        document.getElementById('lblRelacionAc').textContent = ac !== null ? ac.toFixed(3) : '-- (sin cemento)';
-        document.getElementById('lblSustitucionScm').textContent = scmPct.toFixed(1) + ' %';
+        document.getElementById('lblMasaTotal').textContent = unaCifra.format(masaTotal) + ' kg/m³';
+        document.getElementById('lblRelacionAc').textContent = ac !== null ? tresCifras.format(ac) : '-- (sin cemento)';
+        document.getElementById('lblSustitucionScm').textContent = unaCifra.format(scmPct) + ' %';
     }
 
 
@@ -731,6 +848,36 @@
     var prediccionesActuales = { p7: null, p28: null };
     var unaCifra = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     var dosCifras = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var tresCifras = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    var marcaEje = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
+    var camposMl = {
+        cement: "Cemento Portland",
+        blast_furnace_slag: "Escoria de alto horno",
+        fly_ash: "Ceniza volante / Puzolana",
+        water: "Agua de mezclado",
+        superplasticizer: "Aditivo superplastificante",
+        coarse_aggregate: "Agregado grueso",
+        fine_aggregate: "Agregado fino"
+    };
+
+    function numeroONulo(valor) {
+        return valor !== null && valor !== undefined && valor !== "" && !isNaN(valor) ? Number(valor) : null;
+    }
+
+    function dibujarEje(escala) {
+        document.querySelectorAll("[data-eje]").forEach(function (eje) {
+            while (eje.firstChild) {
+                eje.removeChild(eje.firstChild);
+            }
+            for (var i = 0; i <= 5; i++) {
+                var valor = escala * i / 5;
+                var marca = document.createElement("span");
+                marca.style.bottom = (i * 20) + "%";
+                marca.textContent = marcaEje.format(valor);
+                eje.appendChild(marca);
+            }
+        });
+    }
     var escalaConUnidad = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
     var brechaConSigno = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
 
@@ -782,16 +929,23 @@
         document.getElementById("simRelleno7d").style.height = (Math.max(0, p7 ?? 0) / escala * 100) + "%";
         document.getElementById("simRelleno28d").style.height = (Math.max(0, p28 ?? 0) / escala * 100) + "%";
         document.getElementById("simEscala").textContent = "Escala común: 0 a " + escalaConUnidad.format(escala) + " MPa";
+        dibujarEje(escala);
 
-        var marca = document.getElementById("simMarcaMeta");
-        marca.hidden = !comparable;
-        marca.style.bottom = comparable ? (meta / escala * 100) + "%" : "";
+        ["simMarcaMeta", "simMarcaMeta7d"].forEach(function (id) {
+            var marca = document.getElementById(id);
+            marca.hidden = !comparable;
+            marca.style.bottom = comparable ? (meta / escala * 100) + "%" : "";
+        });
+        var etiquetaMeta = document.querySelector("#simMarcaMeta span");
+        etiquetaMeta.textContent = comparable ? "Meta " + escalaConUnidad.format(meta) : "Meta";
+        var icono = document.getElementById("simIconoMeta");
 
         var bloque = document.getElementById("simComparacion");
         var resultado = document.getElementById("simResultadoMeta");
         var brecha = document.getElementById("simBrechaMeta");
         brecha.hidden = !comparable;
         if (!comparable) {
+            icono.textContent = "";
             bloque.removeAttribute("data-estado");
             brecha.textContent = "";
             resultado.textContent = metaValida || metaInvalida
@@ -804,6 +958,7 @@
         var estado = diferencia < 0 ? "debajo" : diferencia > 0 ? "encima" : "igual";
         var etiqueta = { debajo: "Por debajo del objetivo", encima: "Por encima del objetivo", igual: "En el objetivo" };
         bloque.dataset.estado = estado;
+        icono.textContent = { debajo: "▼", encima: "▲", igual: "●" }[estado];
         resultado.textContent = unaCifra.format(porcentaje) + " % de la meta · " + etiqueta[estado];
         brecha.textContent = "Meta: " + dosCifras.format(meta) + " MPa · Brecha: " + brechaConSigno.format(diferencia) + " MPa";
     }
@@ -817,6 +972,14 @@
         document.getElementById("btnSimular").disabled = isSubmitting;
         document.getElementById("simSalida").setAttribute("aria-busy", String(isSubmitting));
         document.getElementById("simAnuncio").textContent = mensaje;
+        // En pantallas angostas el panel queda bajo el formulario: se lleva la vista y el foco al resultado.
+        var titulos = { resultado: "simTituloResultado", error: "simTituloError" };
+        if (titulos[estado] && window.matchMedia("(max-width: 991.98px)").matches) {
+            var panel = document.getElementById(paneles[estado]);
+            var reducir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            panel.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "start" });
+            document.getElementById(titulos[estado]).focus({ preventScroll: true });
+        }
     }
 
     function invalidarSimulacion() {
@@ -895,18 +1058,13 @@
                     var scmPct = ratios.scm_replacement_percentage !== undefined ? ratios.scm_replacement_percentage : ratios.ScmReplacementPercentage;
                     var totalMass = ratios.total_mass_kg_m3 !== undefined ? ratios.total_mass_kg_m3 : ratios.TotalMassKgM3;
 
-                    var ratioAcEl = document.getElementById("ratioAc");
-                    if (w_c !== null && w_c !== undefined && !isNaN(w_c)) {
-                        ratioAcEl.textContent = Number(w_c).toFixed(4);
-                    } else {
-                        ratioAcEl.textContent = "-- (N/A sin cemento)";
-                    }
-
-                    document.getElementById("ratioAb").textContent = (w_b !== null && w_b !== undefined && !isNaN(w_b)) ? Number(w_b).toFixed(4) : "--";
-                    document.getElementById("ratioCementante").textContent = (totalCement !== null && totalCement !== undefined && !isNaN(totalCement)) ? Number(totalCement).toFixed(1) + " kg/m³" : "--";
-                    document.getElementById("ratioScm").textContent = (scmPct !== null && scmPct !== undefined && !isNaN(scmPct)) ? Number(scmPct).toFixed(2) + " %" : "--";
-                    document.getElementById("ratioMasa").textContent = (totalMass !== null && totalMass !== undefined && !isNaN(totalMass)) ? Number(totalMass).toFixed(1) + " kg/m³" : "--";
-                    document.getElementById("badgeLatencia").textContent = (res.latencyMs || 0) + " ms";
+                    var wc = numeroONulo(w_c), wb = numeroONulo(w_b), tc = numeroONulo(totalCement), scm = numeroONulo(scmPct), masa = numeroONulo(totalMass);
+                    document.getElementById("ratioAc").textContent = wc !== null ? tresCifras.format(wc) : "-- (N/A sin cemento)";
+                    document.getElementById("ratioAb").textContent = wb !== null ? tresCifras.format(wb) : "--";
+                    document.getElementById("ratioCementante").textContent = tc !== null ? unaCifra.format(tc) + " kg/m³" : "--";
+                    document.getElementById("ratioScm").textContent = scm !== null ? unaCifra.format(scm) + " %" : "--";
+                    document.getElementById("ratioMasa").textContent = masa !== null ? unaCifra.format(masa) + " kg/m³" : "--";
+                    document.getElementById("badgeLatencia").textContent = "Latencia " + (Number(res.latencyMs) || 0) + " ms";
 
                     // 5. Advertencias estructuradas (Seguras con nodos DOM, sin innerHTML)
                     var contAdv = document.getElementById("contenedorAdvertencias");
@@ -916,6 +1074,7 @@
                     }
 
                     var warnings = d.warnings || d.Warnings || [];
+                    document.getElementById("advCantidad").textContent = String(warnings.length);
                     if (warnings.length > 0) {
                         contAdv.classList.remove("d-none");
                         warnings.forEach(function (w) {
@@ -926,44 +1085,44 @@
                             var message = String(w.message || w.Message || "");
 
                             var isOod = code.toUpperCase().indexOf("WARN_OOD_") === 0;
+                            var esInfo = !isOod && severity === "info";
+                            var esCritica = !isOod && (severity === "error" || severity === "critical");
+                            var tono = esInfo ? "info" : (esCritica ? "danger" : "warning");
 
                             var div = document.createElement("div");
-                            div.className = isOod
-                                ? "alert alert-warning py-2 px-3 small mb-2 border-warning"
-                                : (severity === "info" ? "alert alert-info py-2 px-3 small mb-2 border-info" : "alert alert-warning py-2 px-3 small mb-2 border-warning");
+                            div.className = "alert alert-" + tono + " border-" + tono + " py-2 px-3 small mb-2";
 
                             var headerDiv = document.createElement("div");
-                            headerDiv.className = "d-flex flex-wrap align-items-center gap-1 mb-1 fw-bold";
+                            headerDiv.className = "d-flex flex-wrap align-items-center gap-2 mb-1 fw-bold";
 
                             var badge = document.createElement("span");
-                            badge.className = isOod ? "badge bg-warning text-dark" : (severity === "info" ? "badge bg-info text-dark" : "badge bg-warning text-dark");
-                            badge.textContent = isOod ? "Extrapolación OOD" : "Recomendación Tecnológica";
+                            badge.className = "badge " + (esCritica ? "bg-danger" : "bg-" + tono + " text-dark");
+                            badge.textContent = isOod ? "Fuera del dominio del modelo" : (esInfo ? "Informativa" : (esCritica ? "Crítica" : "Atención"));
                             headerDiv.appendChild(badge);
-
-                            var codeSpan = document.createElement("span");
-                            codeSpan.className = "font-monospace small";
-                            codeSpan.textContent = "[" + code + "]";
-                            headerDiv.appendChild(codeSpan);
 
                             if (field) {
                                 var fieldSpan = document.createElement("span");
-                                fieldSpan.textContent = " " + field;
+                                fieldSpan.textContent = Object.prototype.hasOwnProperty.call(camposMl, field.toLowerCase()) ? camposMl[field.toLowerCase()] : field;
                                 headerDiv.appendChild(fieldSpan);
                             }
-
-                            if (boundary) {
-                                var boundSpan = document.createElement("span");
-                                boundSpan.className = "text-secondary fw-normal ms-1";
-                                boundSpan.textContent = "(Límite ref: " + boundary + ")";
-                                headerDiv.appendChild(boundSpan);
-                            }
-
                             div.appendChild(headerDiv);
 
                             var msgDiv = document.createElement("div");
-                            msgDiv.className = "text-secondary";
+                            msgDiv.className = "text-dark";
                             msgDiv.textContent = message;
                             div.appendChild(msgDiv);
+
+                            var detalle = document.createElement("div");
+                            detalle.className = "sim-advertencia-detalle mt-1";
+                            detalle.appendChild(document.createTextNode("Código: "));
+                            var codeSpan = document.createElement("span");
+                            codeSpan.className = "font-monospace";
+                            codeSpan.textContent = code;
+                            detalle.appendChild(codeSpan);
+                            if (boundary) {
+                                detalle.appendChild(document.createTextNode(" · Límite de referencia: " + boundary));
+                            }
+                            div.appendChild(detalle);
 
                             listaAdv.appendChild(div);
                         });

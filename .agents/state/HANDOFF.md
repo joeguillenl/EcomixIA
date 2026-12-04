@@ -1,5 +1,17 @@
 # Traspaso de sesión
 
+## SIM-H03 · Refinamiento visual del simulador
+
+**4 de diciembre de 2026, hora de Lima. Dictamen APTO como checkpoint local.** El operador autorizó el commit `feat(ui): refine simulator experience (SIM-H03)` en `feat/ecomix-simulador-refinement`, creada desde `master` (`16f4d29`), donde BREVO-H02 está integrado mediante PR #14. Sin push ni merge. El único archivo modificado es [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml).
+
+- **Cambios.** Contexto en una fila y materiales agrupados en cementantes, agua y aditivo, y agregados. Guía rápida movida bajo el formulario. Presets en carrusel horizontal en móvil, con `Inválida (validación local)`. Probetas con eje común y la meta en ambas, y estado con símbolo ▲▼●. Formato `es-ES` único en la vista y en el POST tradicional. Ratios en `Detalle técnico`. Advertencias con severidad y campo en español, código y límite secundarios, y contador. Error con indicación de acción y latencia etiquetada. En móvil, la vista y el foco pasan al resultado o al error.
+- **Regresión: 17 PASS, 0 FAIL.** Son los 13 casos de SIM-H02 y 4 comprobaciones nuevas. En el checkpoint se reutilizaron sin repetirlos. Chrome headless por CDP sobre IIS Express, mock ML en loopback y LocalDB desechable `EcomixIA_SimH03`, ya retirada. Nueve llamadas al mock, cada una con los siete campos, `X-Request-ID` distinto y su correlación en `AuditEvents`. `FormData` sin cambios y sin errores JavaScript.
+- **Hallazgo.** `database/EcomixIA_Full_Setup.sql` crea `Materials` sin `DensidadRelativa` ni `Notas`, así que la precarga de mezclas falla con ese script. Las columnas se añadieron solo a la base desechable. Se relaciona con EF6-MIG-01.
+- **Limitaciones.** Bootstrap local 5.2.3 sin Bootstrap Icons ni la fuente Inter. La sustitución SCM del resumen (54,5 %) y la del modelo (54,6 %) difieren por el redondeo del valor devuelto.
+- **Evidencia fuera de Git.** El diagnóstico, las capturas y `resultado-qa.json` están en `obj/SIM-H03`.
+- **Checkpoint.** Antes del commit se revisaron el diff, `git diff --check` y la exclusión de secretos y temporales. Las capturas, el informe y la base desechable quedaron fuera de Git.
+- **Pendiente.** La publicación de la rama requiere autorización. Para SIM-H04 quedan la escala superior a 50 MPa, el redondeo SCM, el formato decimal y la apariencia con Bootstrap 5.3.3, Bootstrap Icons e Inter. DB-SETUP-01, EF6-MIG-01 y BREVO-H02-L1 siguen como pendientes independientes. [Próxima tarea](NEXT_TASK.md)
+
 ## BREVO-H02 · Integración local del correo transaccional
 
 **4 de diciembre de 2026, hora de Lima. Dictamen APTO para revisión y checkpoint. NO APTO para publicar o activar Brevo en Azure sin dominio autenticado.** Rama local `feat/ecomix-brevo-email` creada desde `master` en `c4ed00d`, sin commit ni push. Sin llamadas a Brevo, Resend ni Azure, sin envíos reales ni cambios en bases existentes.
@@ -11,7 +23,8 @@
 - **Hallazgo previo.** `ApplicationDbContext.Database.Create()` informa cambios de modelo pendientes frente a las migraciones. La suite 09 usa un contexto mínimo de Identity para no depender de ello. Queda por evaluar en una tarea propia.
 - **Pendientes independientes.** **EF6-MIG-01:** diagnosticar los cambios de modelo pendientes de `ApplicationDbContext` sin aplicar migraciones. **BREVO-H02-L1:** la suite 09 no cubre las tablas de la aplicación ni `AuditEvents`, y debe ampliarse al contexto completo tras EF6-MIG-01. La auditoría HTTP de los flujos se conserva de las 28 comprobaciones de EMAIL-H01-B, porque `AccountController` no cambió.
 - **Checkpoint.** El operador autorizó el commit local `feat(email): integrate Brevo transactional provider (BREVO-H02)` en `feat/ecomix-brevo-email`. Se revisaron el diff, los archivos nuevos, los secretos y `git diff --check`, y se reutilizaron los 53 PASS sin repetir pruebas. Sin push ni merge.
-- **Pendiente.** Revisión y publicación de la rama. Antes de BREVO-H03, autenticar el dominio remitente, confirmar `From` y revisar las IP autorizadas de la API de Brevo tras el cambio de red y para App Service. [Próxima tarea](NEXT_TASK.md)
+- **Integración.** La rama se fusionó en `master` mediante PR #14 (`16f4d29`).
+- **Pendiente.** Antes de BREVO-H03, autenticar el dominio remitente, confirmar `From` y revisar las IP autorizadas de la API de Brevo tras el cambio de red y para App Service. [Próxima tarea](NEXT_TASK.md)
 
 ## BREVO-H01 · Piloto transaccional y checkpoint SIM-H02
 
