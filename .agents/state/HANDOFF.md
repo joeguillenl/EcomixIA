@@ -1,5 +1,20 @@
 # Traspaso de sesión
 
+## SIM-H04 · Certificación final del simulador
+
+**4 de diciembre de 2026, hora de Lima. Dictamen definitivo APTO, funcional y visual.** La certificación parte de `1a63f24` en `feat/ecomix-simulador-refinement`. El operador autorizó el commit local `fix(ui): certify simulator rendering and precision (SIM-H04)`, sin push ni merge. La corrección está en [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml).
+
+- **Defectos confirmados y corregidos.** Una prueba previa sobre `1a63f24` dio 13 PASS y 3 FAIL:
+  - **Escala sobre 50 MPa.** El POST tradicional mostraba marcas como `12,5` y `37,4`. Ahora la escala usa pasos de 10, 20, 25 o 50 con un máximo de cinco tramos, igual en AJAX y en el servidor.
+  - **Redondeo SCM.** El formulario mostraba 54,5 % y el detalle 54,6 %. Ahora ambos usan dos decimales: 54,55 %.
+  - **Meta a 7 días.** La línea de meta aparecía también en la probeta de 7 días. Ahora solo se dibuja a 28 días, y el texto dice «de la meta a 28 días».
+- **Formato decimal.** No había defecto. La vista AJAX y el POST tradicional ya usaban `es-ES`.
+- **Verificación: 16 PASS, 0 FAIL.** Son 5 pruebas nuevas (H1–H4, con H3 en dos variantes) y 11 regresiones afectadas: D05, D06, metas, nula y cero, 400, 422, 504, móvil, error en móvil, siete campos y auditoría. Usó mocks en loopback y la LocalDB desechable `EcomixIA_SimH03`, ya retirada. Hubo 11 llamadas al mock y todas quedaron correlacionadas en `AuditEvents`, sin errores JavaScript. Se reutilizaron los 17 PASS de SIM-H03 para FormData, precarga y respuesta obsoleta.
+- **SIM-H04-C · Apariencia: 10 PASS, 0 FAIL.** Con la descarga HTTPS autorizada se cargaron desde las fuentes oficiales de la configuración vigente, con HTTP 200, los seis recursos: Bootstrap 5.3.3 (CSS y JS), Bootstrap Icons 1.11.3 (CSS y `woff2`) e Inter (Google Fonts). Se verificó su carga efectiva mediante `document.fonts`, la familia de los iconos y la variable `--bs-emphasis-color` de 5.3. Escritorio 1366 px y móvil 390 px quedaron sin desborde, con D05, D06 y 422, sesión autenticada y sin errores JavaScript. Con el teclado se verificaron el orden de tabulación, el foco visible y el envío con Enter. No se actualizaron dependencias ni se cambió la arquitectura. Se reutilizaron las pruebas funcionales de SIM-H03 y SIM-H04.
+- **Hallazgo de seguridad previo.** `MezclasController.Simulador` y `SimularAjax` no tienen `[Authorize]`. En la primera pasada, una sesión sin cookie llegó al mock ML y la auditoría registró la llamada sin actor. El [README](../../README.md) declara «Denegado (Redirect a Login)» para visitantes anónimos. Queda registrado como **SEC-SIM-01**, fuera del alcance de este cambio.
+- **Evidencia fuera de Git.** `obj/SIM-H04/capturas` (01 a 10) y `obj/SIM-H04/resultado-h04.json`. La certificación visual final está en `obj/SIM-H04/certificacion-final` (01 a 08 y `resultado-h04c.json`).
+- **Pendiente.** La publicación de la rama requiere autorización. Siguen como pendientes independientes SEC-SIM-01, DB-SETUP-01, EF6-MIG-01 y BREVO-H02-L1. [Próxima tarea](NEXT_TASK.md)
+
 ## SIM-H03 · Refinamiento visual del simulador
 
 **4 de diciembre de 2026, hora de Lima. Dictamen APTO como checkpoint local.** El operador autorizó el commit `feat(ui): refine simulator experience (SIM-H03)` en `feat/ecomix-simulador-refinement`, creada desde `master` (`16f4d29`), donde BREVO-H02 está integrado mediante PR #14. Sin push ni merge. El único archivo modificado es [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml).

@@ -7,14 +7,18 @@
     decimal? initP28 = Model.Resultado?.Predictions?.Strength28dMpa;
     var culturaValores = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var culturaDatos = System.Globalization.CultureInfo.InvariantCulture;
-    decimal escalaProbetas = Math.Max(50m, Math.Max(initP7 ?? 0m, initP28 ?? 0m));
+    // Escala común redondeada a un paso legible (10, 20, 25, 50…) con un máximo de cinco tramos y 50 MPa como mínimo.
+    decimal maximoProbetas = Math.Max(50m, Math.Max(initP7 ?? 0m, initP28 ?? 0m));
+    decimal pasoEje = new[] { 10m, 20m, 25m, 50m, 100m, 200m, 500m }.FirstOrDefault(paso => Math.Ceiling(maximoProbetas / paso) <= 5m);
+    if (pasoEje == 0m) { pasoEje = Math.Ceiling(maximoProbetas / 5m); }
+    decimal escalaProbetas = Math.Ceiling(maximoProbetas / pasoEje) * pasoEje;
     var probetas = new[]
     {
         new { Id = "7d", Dias = 7, Valor = initP7, Clase = "sim-probeta-temprana" },
         new { Id = "28d", Dias = 28, Valor = initP28, Clase = "sim-probeta-referencia" }
     };
     // Marcas del eje común: cinco tramos iguales desde 0 hasta la escala.
-    var marcasEje = Enumerable.Range(0, 6).Select(i => escalaProbetas * i / 5m).ToList();
+    var marcasEje = Enumerable.Range(0, (int)(escalaProbetas / pasoEje) + 1).Select(i => pasoEje * i).ToList();
     var ratiosIniciales = Model.Resultado?.MixRatios;
     // Etiquetas en español para los campos del contrato ML que citan las advertencias.
     var camposMl = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -342,7 +346,7 @@
                     <i class="bi bi-bookmark-check" aria-hidden="true"></i> Canónica (280 kg cto)
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-success" onclick="cargarPreset('ecologica')">
-                    <i class="bi bi-tree" aria-hidden="true"></i> Ecológica (54,5 % SCM)
+                    <i class="bi bi-tree" aria-hidden="true"></i> Ecológica (54,55 % SCM)
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-dark" onclick="cargarPreset('estructural')">
                     <i class="bi bi-building" aria-hidden="true"></i> Alta resistencia (360 kg cto)
@@ -629,12 +633,11 @@
                                 <div class="sim-probeta-cilindro">
                                     <div id="simRelleno@(probeta.Id)" class="sim-probeta-relleno" style="height: @(altura.ToString("0.##", culturaDatos))%"></div>
                                 </div>
-                                <div id="@(probeta.Dias == 28 ? "simMarcaMeta" : "simMarcaMeta7d")" class="sim-probeta-marca" hidden>
-                                    @if (probeta.Dias == 28)
-                                    {
-                                        <span>Meta</span>
-                                    }
-                                </div>
+                                @if (probeta.Dias == 28)
+                                {
+                                    @* La meta se define a 28 días: no se dibuja en la probeta de 7 días. *@
+                                    <div id="simMarcaMeta" class="sim-probeta-marca" hidden><span>Meta</span></div>
+                                }
                             </div>
                             <div id="res@(probeta.Id)" class="sim-probeta-valor">@(probeta.Valor.HasValue ? probeta.Valor.Value.ToString("0.00", culturaValores) + " MPa" : "No disponible")</div>
                         </figure>
@@ -669,7 +672,7 @@
                         <dt>Material cementante total</dt>
                         <dd id="ratioCementante">@(ratiosIniciales?.TotalCementitiousContentKgM3.HasValue == true ? ratiosIniciales.TotalCementitiousContentKgM3.Value.ToString("0.0", culturaValores) + " kg/m³" : "--")</dd>
                         <dt>Sustitución de clínker por SCM</dt>
-                        <dd id="ratioScm" class="text-success">@(ratiosIniciales?.ScmReplacementPercentage.HasValue == true ? ratiosIniciales.ScmReplacementPercentage.Value.ToString("0.0", culturaValores) + " %" : "--")</dd>
+                        <dd id="ratioScm" class="text-success">@(ratiosIniciales?.ScmReplacementPercentage.HasValue == true ? ratiosIniciales.ScmReplacementPercentage.Value.ToString("0.00", culturaValores) + " %" : "--")</dd>
                         <dt>Masa total verificada</dt>
                         <dd id="ratioMasa">@(ratiosIniciales?.TotalMassKgM3.HasValue == true ? ratiosIniciales.TotalMassKgM3.Value.ToString("0.0", culturaValores) + " kg/m³" : "--")</dd>
                     </dl>
@@ -840,7 +843,7 @@
 
         document.getElementById('lblMasaTotal').textContent = unaCifra.format(masaTotal) + ' kg/m³';
         document.getElementById('lblRelacionAc').textContent = ac !== null ? tresCifras.format(ac) : '-- (sin cemento)';
-        document.getElementById('lblSustitucionScm').textContent = unaCifra.format(scmPct) + ' %';
+        document.getElementById('lblSustitucionScm').textContent = dosCifras.format(scmPct) + ' %';
     }
 
 
@@ -864,15 +867,20 @@
         return valor !== null && valor !== undefined && valor !== "" && !isNaN(valor) ? Number(valor) : null;
     }
 
-    function dibujarEje(escala) {
+    function escalaLegible(maximo) {
+        var pasos = [10, 20, 25, 50, 100, 200, 500];
+        var paso = pasos.find(function (p) { return Math.ceil(maximo / p) <= 5; }) || Math.ceil(maximo / 5);
+        return { paso: paso, tope: Math.ceil(maximo / paso) * paso };
+    }
+
+    function dibujarEje(escala, paso) {
         document.querySelectorAll("[data-eje]").forEach(function (eje) {
             while (eje.firstChild) {
                 eje.removeChild(eje.firstChild);
             }
-            for (var i = 0; i <= 5; i++) {
-                var valor = escala * i / 5;
+            for (var valor = 0; valor <= escala; valor += paso) {
                 var marca = document.createElement("span");
-                marca.style.bottom = (i * 20) + "%";
+                marca.style.bottom = (valor / escala * 100) + "%";
                 marca.textContent = marcaEje.format(valor);
                 eje.appendChild(marca);
             }
@@ -925,17 +933,17 @@
         var p28 = prediccionesActuales.p28;
         var porcentaje = metaValida && p28 !== null ? (p28 / meta) * 100 : null;
         var comparable = Number.isFinite(porcentaje);
-        var escala = Math.max(50, p7 ?? 0, p28 ?? 0, comparable ? meta : 0);
+        var ejeLegible = escalaLegible(Math.max(50, p7 ?? 0, p28 ?? 0, comparable ? meta : 0));
+        var escala = ejeLegible.tope;
         document.getElementById("simRelleno7d").style.height = (Math.max(0, p7 ?? 0) / escala * 100) + "%";
         document.getElementById("simRelleno28d").style.height = (Math.max(0, p28 ?? 0) / escala * 100) + "%";
         document.getElementById("simEscala").textContent = "Escala común: 0 a " + escalaConUnidad.format(escala) + " MPa";
-        dibujarEje(escala);
+        dibujarEje(escala, ejeLegible.paso);
 
-        ["simMarcaMeta", "simMarcaMeta7d"].forEach(function (id) {
-            var marca = document.getElementById(id);
-            marca.hidden = !comparable;
-            marca.style.bottom = comparable ? (meta / escala * 100) + "%" : "";
-        });
+        // La meta se define a 28 días: solo se marca en esa probeta.
+        var marca = document.getElementById("simMarcaMeta");
+        marca.hidden = !comparable;
+        marca.style.bottom = comparable ? (meta / escala * 100) + "%" : "";
         var etiquetaMeta = document.querySelector("#simMarcaMeta span");
         etiquetaMeta.textContent = comparable ? "Meta " + escalaConUnidad.format(meta) : "Meta";
         var icono = document.getElementById("simIconoMeta");
@@ -959,8 +967,8 @@
         var etiqueta = { debajo: "Por debajo del objetivo", encima: "Por encima del objetivo", igual: "En el objetivo" };
         bloque.dataset.estado = estado;
         icono.textContent = { debajo: "▼", encima: "▲", igual: "●" }[estado];
-        resultado.textContent = unaCifra.format(porcentaje) + " % de la meta · " + etiqueta[estado];
-        brecha.textContent = "Meta: " + dosCifras.format(meta) + " MPa · Brecha: " + brechaConSigno.format(diferencia) + " MPa";
+        resultado.textContent = unaCifra.format(porcentaje) + " % de la meta a 28 días · " + etiqueta[estado];
+        brecha.textContent = "Meta a 28 días: " + dosCifras.format(meta) + " MPa · Brecha: " + brechaConSigno.format(diferencia) + " MPa";
     }
 
     function mostrarEstadoSimulacion(estado, mensaje) {
@@ -1062,7 +1070,7 @@
                     document.getElementById("ratioAc").textContent = wc !== null ? tresCifras.format(wc) : "-- (N/A sin cemento)";
                     document.getElementById("ratioAb").textContent = wb !== null ? tresCifras.format(wb) : "--";
                     document.getElementById("ratioCementante").textContent = tc !== null ? unaCifra.format(tc) + " kg/m³" : "--";
-                    document.getElementById("ratioScm").textContent = scm !== null ? unaCifra.format(scm) + " %" : "--";
+                    document.getElementById("ratioScm").textContent = scm !== null ? dosCifras.format(scm) + " %" : "--";
                     document.getElementById("ratioMasa").textContent = masa !== null ? unaCifra.format(masa) + " kg/m³" : "--";
                     document.getElementById("badgeLatencia").textContent = "Latencia " + (Number(res.latencyMs) || 0) + " ms";
 
