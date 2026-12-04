@@ -1,6 +1,6 @@
 # Estado actual de EcoMix IA
 
-**4 de diciembre de 2026, hora de Lima.** Base MVC `master` en `e65a7f2`. Piloto Resend en `feat/ecomix-resend-email` en `86f9fd8`. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#email-h02-a--certificación-real-restringida)
+**4 de diciembre de 2026, hora de Lima.** MVC `master` local en `e65a7f2`. El `master` remoto en `eab582d` ya contiene `86f9fd8` y coincide con su árbol. La certificación de Resend corresponde a `86f9fd8` y se documentó en `feat/ecomix-resend-email`. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#email-h02-a--certificación-real-restringida)
 
 ## Operación en Azure
 

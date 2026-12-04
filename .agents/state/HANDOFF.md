@@ -8,6 +8,7 @@
 - **Auditoría.** Un evento exitoso por alta, confirmación, solicitud de recuperación, restablecimiento e inicio de sesión. Los detalles de auditoría se comprobaron en busca de URLs con token y encabezados Bearer. La salida diagnóstica local de IIS Express incluyó URLs con token en archivos temporales de acceso restringido. Se eliminaron con la copia local.
 - **Pendiente de correo.** Evitar que IIS Express y los recolectores de diagnóstico registren las cadenas de consulta de los enlaces de confirmación y recuperación. Verificar con un token de ensayo que los logs conserven la ruta y el estado HTTP y omitan el valor del token.
 - **Cierre.** Se detuvo IIS Express y se retiraron la base desechable, la configuración privada temporal y la copia de trabajo del piloto. El checkpoint consolida las tres notas de continuidad sobre el código certificado en `86f9fd8`. La revisión fue documental. El pendiente inmediato vuelve a ser la observación de ACR. [Próxima tarea](NEXT_TASK.md)
+- **Verificación al publicar.** Git confirmó `ce5324c` en `origin/feat/ecomix-resend-email`. El `master` remoto devolvió `eab582d`. La comparación en GitHub mostró un commit sobre `86f9fd8` y cero diferencias de archivos. El `master` local estaba en `e65a7f2`. La publicación de este checkpoint actualizó solo `feat/ecomix-resend-email`.
 
 ## SESSION-NEXT · Continuidad
 
