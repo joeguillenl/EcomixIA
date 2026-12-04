@@ -1,8 +1,24 @@
 # Próxima tarea
 
-**SIM-H03 · Revisar la experiencia visual y de uso del simulador.** Apto para iniciar según SIM-H02. Pendiente de autorización sobre `feat/ecomix-simulador-ux`. [Dictamen y capturas](HANDOFF.md#sim-h02--implementación-visual-validada-en-local)
+**BREVO-H02 · Integración local del correo transaccional.**
+
+Pendiente de autorización sobre `master` actualizado (`0491222`). BREVO-H01 certificado con dos correos entregados sin dominio propio.
 
 ## Criterios de aceptación
 
-- Revisar la lectura de la meta, las probetas y los avisos en escritorio y móvil con las capturas D05, D06 y `422`. Registrar los ajustes priorizados.
-- Si se aprueban ajustes, preservar el contrato ML y la cobertura de SIM-H02. Usar solo los casos archivados y las respuestas simuladas para comprobaciones visuales.
+- Reutilizar la arquitectura de correo existente e incorporar Brevo sin eliminar Resend.
+- Preservar Identity, roles, confirmación, recuperación y seguridad de tokens.
+- Validar mediante mocks y una base aislada.
+- Mantener desactivados los flujos públicos en Azure hasta certificar su funcionamiento y aprobar el remitente visible.
+
+## Pendientes de continuidad
+
+- **SIM-H03:** refinamiento visual del simulador, reutilizando los 13 casos aprobados de SIM-H02.
+- **SIM-H04:** certificación final del simulador.
+- **BREVO-H03/H04:** publicación controlada y activación pública.
+- **LLM-H01–H03:** recomendaciones inteligentes.
+- **DEPLOY-H05 / H01-B3-B:** certificaciones pendientes.
+- **H02-A4-C2:** retiro independiente de ACR.
+- **H01-C2/C3:** mejoras generales y regresión.
+
+Mantener el presupuesto acumulado máximo de USD 17. No repetir pruebas certificadas ni ejecutar operaciones externas sin autorización.

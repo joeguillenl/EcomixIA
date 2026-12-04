@@ -1,5 +1,13 @@
 # Traspaso de sesión
 
+## BREVO-H01 · Piloto transaccional y checkpoint SIM-H02
+
+**4 de diciembre de 2026, hora de Lima. Dictamen APTO para entrega de prueba. NO APTO para publicar con identidad institucional visible.** El checkpoint SIM-H02 `f79e65f` quedó publicado en `feat/ecomix-simulador-ux` con 13 PASS y 0 FAIL. El diff se limitó a la vista y los tres documentos de continuidad. Las capturas y los temporales quedaron fuera de Git. SIM-H02 integrado en master mediante PR #13, commit 0491222..
+
+- **Envío.** Se comprobó el acceso a Demo 1 mediante Gmail y el operador confirmó el acceso a Demo 2 y el remitente institucional verificado. La consulta de remitentes por API devolvió `403`. Se ejecutaron exactamente dos `POST /v3/smtp/email` con `api-key`, un destinatario demo por mensaje, texto plano y cero reintentos. Brevo devolvió HTTP `201` y un `messageId` distinto por envío. [API transaccional](https://developers.brevo.com/reference/send-transac-email)
+- **Entrega.** Los registros transaccionales de Brevo coincidieron por destinatario y `messageId`, con eventos `sent` y `delivered` para ambos. Gmail confirmó el mismo `Message-ID` para Demo 1. El operador confirmó la recepción en Demo 2. [Registro transaccional](https://developers.brevo.com/reference/get-transac-email-content)
+- **Remitente visible.** En Demo 1, el encabezado `From` llegó bajo `brevosend.com`. Queda pendiente verificar la autenticación del dominio institucional y la preservación de `From` antes de plantear su uso público. El correo de EcoMix permanece en `Simulated`. SIM-H03 y los pendientes de DEPLOY-H05, H01-B3-B y ACR se conservan. [Autenticación de dominio en Brevo](https://help.brevo.com/hc/en-us/articles/16045394674066-Troubleshooting-Domain-authentication) · [Próxima tarea](NEXT_TASK.md)
+
 ## SIM-H02 · Implementación visual validada en local
 
 **4 de diciembre de 2026, hora de Lima. Dictamen APTO para revisión visual en SIM-H03.** Checkpoint de `feat/ecomix-simulador-ux` sobre `c2dade1`. El único archivo funcional modificado es [Simulador.cshtml](../../Views/Mezclas/Simulador.cshtml). Se incorporaron el contexto fuera del formulario, las probetas a escala común, la comparación a 28 días, los avisos de estado accesibles, la referencia de seguimiento y el apartado informativo para LLM.

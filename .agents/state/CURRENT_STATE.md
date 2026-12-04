@@ -1,11 +1,12 @@
 # Estado actual de EcoMix IA
 
-**4 de diciembre de 2026, hora de Lima.** MVC `master` en `c2dade1`, con el Release de `d84f925` verificado en Azure por EMAIL-H02-C. SIM-H02 consolidado en `feat/ecomix-simulador-ux` sobre `c2dade1`, con la continuidad de DEPLOY-H05 y la validación local de 13 casos. ML `main` en `e3397ea`, según la última comprobación remota. [Traspaso](HANDOFF.md#sim-h02--implementación-visual-validada-en-local)
+**4 de diciembre de 2026, hora de Lima.** MVC `master` en `0491222`, con el Release de `d84f925` verificado en Azure por EMAIL-H02-C. SIM-H02 publicado en `feat/ecomix-simulador-ux` en `f79e65f`, con continuidad de DEPLOY-H05 y 13 casos aprobados. ML `main` en `e3397ea`, según la última comprobación remota. [Checkpoint y piloto](HANDOFF.md#brevo-h01--piloto-transaccional-y-checkpoint-sim-h02)
 
 ## Operación en Azure
 
 - **MVC publicado.** EMAIL-H02-C verificó HTTPS en el App Service Windows F1, el ensamblado activo y la conservación de los ajustes de Azure SQL Free con `AutoPause`, ML y diagnósticos. [Cierre de publicación](HANDOFF.md#email-h02-c--publicación-controlada)
 - **Correo y cuentas.** Correo `Simulated` y cinco rutas públicas bloqueadas. EMAIL-H02-C verificó el inicio de sesión y el control de acceso con una cuenta `Registrado` y la cuenta `Administrador`. Se conserva la evidencia de alta, aislamiento y auditoría de las dos cuentas demo de AUTH-H01-C. [Acceso pospublicación](HANDOFF.md#email-h02-c--publicación-controlada) · [Cierre AUTH-H01-C](HANDOFF.md#auth-h01-c--alta-y-certificación-en-azure)
+- **BREVO-H01 · Piloto externo a MVC.** Dos envíos aceptados y entregados a los buzones demo. En Demo 1 el remitente visible llegó bajo `brevosend.com`. Queda pendiente validar el dominio institucional antes de publicar con esa identidad. [Dictamen BREVO-H01](HANDOFF.md#brevo-h01--piloto-transaccional-y-checkpoint-sim-h02)
 - **ML y reversión.** Se conserva la certificación de GHCR por digest al 100 % y el PAT operativo vigente hasta el 2 de enero de 2027. H02-A4-C-R certificó el arranque y la inferencia local en Docker sin red desde el OCI privado. La segunda copia está en D: con ACL restringida. C: y D: comparten disco físico. ACR sigue disponible para reversión. [Ensayo y respaldo](HANDOFF.md#h02-a4-c-r--recuperación-local-certificada)
 - **Presupuesto Azure acumulado máximo de USD 17,00.** Cost Management registró USD 5,184860 antes de impuestos al 4 de diciembre. La proyección conservadora permanece en USD 10,08 con las reservas y el IGV estimado. Margen proyectado de USD 6,92. [Corte presupuestal EMAIL-H02-C](HANDOFF.md#email-h02-c--publicación-controlada)
 
