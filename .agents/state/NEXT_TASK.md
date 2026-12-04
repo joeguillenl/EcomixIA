@@ -1,10 +1,9 @@
 # Próxima tarea
 
-**Pendiente de autorización · H02-A4-C — Verificar condiciones para el retiro seguro de ACR.** El corte GHCR en la ACA original quedó certificado. ACR conserva la ruta de reversión. [Evidencia y procedimiento](HANDOFF.md)
+**Pendiente de revisión e integración · H02-A4-C1-R2.** El commit `cbf24ff` está publicado en `fix/ml-ghcr-deployment`. [PR #6 en borrador](https://github.com/JMedina255/EcoMix-IA-AzureML/pull/6) · [Evidencia](HANDOFF.md)
 
 ## Criterios de aceptación
 
-- Verificar estabilidad de GHCR por ARM y logs en la ventana acordada. Confirmar digest, 100 % de tráfico, vigencia del PAT y procedimiento de renovación.
-- Inventariar consumidores, automatizaciones y referencias a ACR. Incluir `docker/azure-container-app-spec.yaml` del repositorio ML y resolver las dependencias antes de un retiro.
-- Verificar la custodia de los manifiestos y la recuperación alternativa por digest desde el OCI privado antes de prescindir de ACR.
-- Revalidar el techo de USD 17,00, impuestos, cargos pendientes y reserva de reversión. Mantener ACR hasta cumplir los controles y obtener autorización específica de eliminación.
+- Revisar los seis archivos ML y confirmar que el manifiesto Express `Single`, el runbook y el estado de `main` referencian GHCR por digest y secretos por nombre.
+- Integrar el PR tras revisión, CI verde y autorización. Conservar los informes históricos de ACR.
+- Mantener H02-A4-C2 bloqueado hasta verificar consumidores y estabilidad, probar la recuperación alternativa y revalidar el presupuesto de USD 17 con una lectura válida. [Procedimiento de retiro](HANDOFF.md#procedimiento-de-retiro-de-acr)
