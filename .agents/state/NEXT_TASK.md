@@ -1,8 +1,10 @@
 # Próxima tarea
 
-**Suspendida · H02-A4 — Reevaluar la migración a GHCR en Express.** La ACA original está certificada y sirve desde ACR. La migración y el retiro de ACR requieren autorización expresa.
+**Pendiente de autorización · H02-A4-C — Verificar condiciones para el retiro seguro de ACR.** El corte GHCR en la ACA original quedó certificado. ACR conserva la ruta de reversión. [Evidencia y procedimiento](HANDOFF.md)
 
-## Criterios para reanudar
+## Criterios de aceptación
 
-- Revalidar el presupuesto acumulado frente a USD 10 y comprobar la vigencia de la credencial operativa. La proyección al cierre fue de USD 9,51.
-- Aprobar un plan compatible con Express `Single` que conserve el endpoint y cumpla el procedimiento de reversión de [HANDOFF](HANDOFF.md). Mantener ACR como respaldo hasta certificar la migración y revisar sus dependencias.
+- Verificar estabilidad de GHCR por ARM y logs en la ventana acordada. Confirmar digest, 100 % de tráfico, vigencia del PAT y procedimiento de renovación.
+- Inventariar consumidores, automatizaciones y referencias a ACR. Incluir `docker/azure-container-app-spec.yaml` del repositorio ML y resolver las dependencias antes de un retiro.
+- Verificar la custodia de los manifiestos y la recuperación alternativa por digest desde el OCI privado antes de prescindir de ACR.
+- Revalidar el techo de USD 17,00, impuestos, cargos pendientes y reserva de reversión. Mantener ACR hasta cumplir los controles y obtener autorización específica de eliminación.
