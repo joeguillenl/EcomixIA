@@ -1,5 +1,31 @@
 # Traspaso de sesión
 
+## BREVO-H03-C · Correo real desde Azure
+
+**4 de diciembre de 2026, hora de Lima. Dictamen APTO CON CONDICIONES para BREVO-H04.** Sobre `fc08c74` publicado. Scripts en `obj/BrevoH03C/` (ignorado por Git): `cert.ps1` (Preflight, Open, Close y State) y `account.ps1` (pasos HTTP con Credential Manager). El destinatario fue el buzón institucional que eligió el operador, en lugar de una Gmail nueva.
+
+- **Prevuelo · PASS.** F1, HTTPS, SQL Free `AutoPause`, DLL `7007F263…` y correo `Simulated`. Cost Management: USD 5,219569 y proyección USD 10,08. La clave Brevo responde, pero está restringida y no permite leer la cuota ni las IP autorizadas por API. El operador declaró desactivado el bloqueo de IP, y los envíos desde Azure fueron aceptados. Ajustes respaldados en `obj/BrevoH03C/private/appsettings-backup.json` (6 claves, SHA-256 `AC9A8DA3CD24DF5835F3C848F3CB904A0BAA9442B0D1D0522E591EC07D8BF728`, ACL restringida).
+- **Ventana de 16:04 a 16:14.** Ajustes temporales: `EmailProvider=Brevo`, clave desde Credential Manager, remitente verificado, `PublicAccountBaseUrl` canónica, `PublicAccounts:*` y registro y recuperación en `true`.
+- **Flujos · PASS.** Registro (correo 1), login sin confirmar rechazado, reenvío (correo 2, invalida el enlace anterior), confirmación desde el buzón por el operador y login posterior. Rol `Registrado` exclusivo, cuenta habilitada y confirmada, `/Admin/Users` redirigido y panel accesible. Recuperación (correo 3), restablecimiento a las 16:12 y login con la contraseña nueva.
+- **Incidencia.** A las 16:11 hubo una segunda solicitud de recuperación desde la web, fuera de los scripts y presumiblemente del operador. Se enviaron **4 correos reales frente a un máximo de 3**. La ventana se cerró al detectarlo.
+- **Seguridad · PASS.** Auditoría completa (registro, rechazo sin confirmar, reenvío, confirmación, recuperaciones, restablecimiento, login y cierre de sesión) y sin tokens. App Service no tiene registros HTTP y `eventlog.xml` no cambió durante la ventana.
+- **Cierre · PASS.** Se restauraron los ajustes del respaldo con huella idéntica y `Simulated`. Registro no disponible, cinco rutas públicas cerradas y DLL sin cambios.
+- **No verificado.** Inspección MIME en "Mostrar original" (sin evidencia del operador), rechazo del enlace de recuperación reutilizado (sin resultado informado; ya no es repetible con los flujos cerrados) y comprobación por script del HTTPS canónico de los enlaces recibidos.
+- **Credencial.** Cuenta demo 3 = buzón institucional, conservada y confirmada. `ecomixia-demo-3-canadaeast` aún guarda la contraseña **inicial**: el operador definió otra en el restablecimiento y debe actualizarla con `cmdkey /generic:ecomixia-demo-3-canadaeast /user:<correo> /pass`. Hubo dos logins fallidos de comprobación con la credencial antigua.
+- **Pendientes para BREVO-H04.** Evidencia MIME, prueba del token reutilizado (en local o en una ventana nueva), actualizar la credencial demo 3, SEC-SIM-01 y el dominio remitente propio (el From sigue bajo `brevosend.com`).
+
+## BREVO-H03-B · Publicación controlada del MVP
+
+**4 de diciembre de 2026, hora de Lima. Dictamen APTO para BREVO-H03-C.** Release de `master` en `fc08c74` (PR #16 integrado) publicado en `https://ecomixia-web-dsbfbuhmgxd6d5gr.canadaeast-01.azurewebsites.net` mediante Kudu y Microsoft Entra, reutilizando el procedimiento de EMAIL-H02-C con scripts adaptados en `obj/BrevoH03B/` (ignorado por Git).
+
+- **Paquete.** Paquete Web Deploy de Release, SHA-256 `7AA03ED0…88A46`, convertido en ZIP Kudu de 121 entradas, SHA-256 `D5B400C45F319E248D443747498EF8200B4AE257A4ED2B181688D088A12BC058`. Sin archivos privados, sin `file="Web.Secrets.config"` ni `debug`, sin secretos, `EmailProvider=Simulated` y los cinco flags en `false`.
+- **Prevuelo.** F1 Windows, HTTPS exclusivo, Azure SQL Free con `AutoPause`, ajustes, ML y diagnósticos sin cambios. Cost Management: USD 5,219569 antes de impuestos al 4 de diciembre (20:48 UTC). Proyección USD 10,08 y margen USD 6,92 frente al tope de USD 17.
+- **Reversión.** `wwwroot` activo (`d84f925`, DLL `A12A723E…1932C`, despliegue `6e12a7e9…`) descargado y normalizado en `obj/BrevoH03B/private/EcomixIA-Rollback-wwwroot.zip`, 121 entradas, SHA-256 `FE9E7F4AE15ACE36071FB68DBF380A09B635641AE0A8B7BB1630241C4A5FA986`, ACL solo del propietario y SYSTEM. El `Web.config` activo ya traía la cadena LocalDB de respaldo en lugar del token de Web Deploy y el script se adaptó para aceptarla.
+- **Publicación · PASS.** Kudu respondió 202 y el despliegue `2c4a4f4a313e479699440008663dbac0` terminó en estado 4. DLL publicada `7007F2639D44C2E94BB8812C233845F37E7DF98C2AB8B57FAB4AEE0BEC8A0D41`, igual a la del paquete. La huella de ajustes, SQL, ML y diagnósticos quedó idéntica.
+- **Comprobaciones · PASS.** Login HTTPS con antifalsificación y sin enlaces públicos de cuenta. Cinco rutas públicas cerradas, cabeceras de las páginas de token, y `/Admin/Users` anónimo redirigido a login. Demo 1 (`Registrado`) recibió el rechazo esperado en administración, abrió el panel y cargó el nuevo simulador por GET (`simPresetsTitulo`, `simFinalidad` y probetas), sin POST ni inferencia. El administrador abrió la asignación de roles. El primer POST de login de Demo 1 expiró a los 35 s por el arranque en frío tras el despliegue. Se repitió una sola vez con 110 s y pasó.
+- **Sin cambios** en migraciones, correos reales, inferencias ML, recursos, ACR ni SEC-SIM-01. No hubo reversión. Documentos de continuidad actualizados sin commit.
+- **Pendiente inmediato (BREVO-H03-C, con autorización propia).** Configurar Brevo en App Service, abrir los flags solo durante la ventana, inspeccionar el MIME en Gmail y certificar registro, reenvío a una cuenta sin confirmar, confirmación y recuperación. Sigue abierto SEC-SIM-01: el simulador admite anónimos.
+
 ## BREVO-H03-A2 · Correo real en texto plano
 
 **4 de diciembre de 2026, hora de Lima. Dictamen APTO para BREVO-H03-B.** Sobre `master` en `fecd1d8`, con PR #15 ya integrado. Checkpoint `fix(email): preserve account links with Brevo plaintext (BREVO-H03-A2)` en `feat/ecomix-brevo-plaintext`, con 57 PASS reutilizados (48 + 9). Misma copia local en IIS Express HTTPS, LocalDB desechable `EcomixIA_BrevoH03A_Test`, `PilotMode=true`, Demo 1 y clave de Credential Manager sin mostrarla.
