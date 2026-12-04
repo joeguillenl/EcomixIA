@@ -1,6 +1,8 @@
 # Estado actual de EcoMix IA
 
-**4 de diciembre de 2026, hora de Lima.** MVC `master` en `16f4d29`, con SIM-H02 integrado mediante PR #13 y BREVO-H02 mediante PR #14. SIM-H03 (`1a63f24`) y SIM-H04 están certificados en checkpoints locales de `feat/ecomix-simulador-refinement`, sin push. El Release de `d84f925` está verificado en Azure por EMAIL-H02-C. ML `main` en `e3397ea`, según la última comprobación remota. [SIM-H03](HANDOFF.md#sim-h03--refinamiento-visual-del-simulador) · [BREVO-H02](HANDOFF.md#brevo-h02--integración-local-del-correo-transaccional)
+**4 de diciembre de 2026, hora de Lima.** MVC `master` en `fecd1d8`, con SIM-H02 (PR #13), BREVO-H02 (PR #14) y SIM-H03/H04 (PR #15) integrados. BREVO-H03-A2 está en `feat/ecomix-brevo-plaintext`, publicada y pendiente de PR. El Release de `d84f925` está verificado en Azure por EMAIL-H02-C. ML `main` en `e3397ea`, según la última comprobación remota. [SIM-H03](HANDOFF.md#sim-h03--refinamiento-visual-del-simulador) · [BREVO-H02](HANDOFF.md#brevo-h02--integración-local-del-correo-transaccional)
+
+**Prioridad vigente: BREVO-H03 y publicación del MVP.** BREVO-H03-A2 resolvió el seguimiento de clics de Brevo enviando solo `textContent` y certificó confirmación y recuperación con correo real. **APTO para BREVO-H03-B.** [Dictamen](HANDOFF.md#brevo-h03-a2--correo-real-en-texto-plano) SEC-SIM-01 y las mejoras de UX quedan suspendidos. [Diagnóstico BREVO-H03](HANDOFF.md#brevo-h03--diagnóstico-de-correo-real-y-publicación-del-mvp)
 
 ## Operación en Azure
 

@@ -103,9 +103,9 @@ try {
         return [System.Web.HttpUtility]::HtmlAttributeEncode("https://localhost:44357/Account/$action$f")
     }
     function Get-CodeFromMail() {
-        $html = ($handler.LastBody | ConvertFrom-Json).htmlContent
-        $m = [regex]::Match($html, 'href="[^"#]+#code=([^&"]+)')
-        return [Uri]::UnescapeDataString([System.Web.HttpUtility]::HtmlDecode($m.Groups[1].Value))
+        $text = ($handler.LastBody | ConvertFrom-Json).textContent
+        $m = [regex]::Match($text, 'https://\S+#code=([^&\s]+)')
+        return [Uri]::UnescapeDataString($m.Groups[1].Value)
     }
     Add-Type -AssemblyName System.Web
 
