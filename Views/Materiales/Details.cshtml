@@ -23,6 +23,9 @@
 </dl>
 
 <div class="d-flex gap-2">
-    @Html.ActionLink("Editar", "Edit", new { id = Model.Id }, new { @class = "btn btn-primary" })
+    @if (User.IsInRole("Administrador"))
+    {
+        @Html.ActionLink("Editar", "Edit", new { id = Model.Id }, new { @class = "btn btn-primary" })
+    }
     @Html.ActionLink("Volver a la lista", "Index", null, new { @class = "btn btn-outline-secondary" })
 </div>

@@ -69,7 +69,7 @@ namespace EcomixIA.Controllers
             return RedirectToAction("Index");
         }
 
-        [Authorize(Roles = "Administrador")]
+        // La acción devuelve 403 a usuarios autenticados sin el rol requerido.
         public ActionResult Edit(int? id)
         {
             if (User == null || !User.IsInRole("Administrador"))

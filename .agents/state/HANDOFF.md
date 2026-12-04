@@ -1,5 +1,80 @@
 # Traspaso de sesión
 
+**4 de diciembre de 2026, hora de Lima · CHECKPOINT H01-C1 y H02-A4-B-R.** El commit funcional `4af5fb3` sobre `61a8496` contiene solo la corrección local. El commit documental que añade este registro conserva ambas certificaciones. Se revisaron el alcance, la exclusión de secretos y temporales, y `git diff --check`. La integración a `master` queda para revisión. [Pendiente inmediato](NEXT_TASK.md)
+
+**4 de diciembre de 2026, hora de Lima · H02-A4-B-R.** **APTO para H02-A4-C.** Rama `fix/ecomix-h01-c1-defectos` sobre `61a8496`.
+
+- Cost Management respondió HTTP `200` a las 00:14:32. USD 5,258196 contabilizados antes de impuestos y proyección acumulada de **USD 10,04** con IGV estimado del 18 %, USD 0,30 para corte y sonda y USD 0,15 reservados para revertir. Techo autorizado de **USD 17,00** y margen proyectado de **USD 6,96**. ACR sigue devengando su cargo recurrente.
+- PAT operativo clásico de alcance `read:packages` validado hasta el 2 de enero de 2027. GHCR y ACR `:1.0.0` confirmaron `sha256:f50d37251430ad1e42d8df663554e0ea346a8dfffae8799393023d4afbb1d12a`. Respaldo privado verificado por SHA-256 `62CC7CFFD7D10D46B59C713F51B1D5CE4EA7E4C87D7E55B3DC5BC69AFF49F27C`, con ACL restringida y sin valores de secretos.
+- Azure aceptó un solo `PATCH` de corte a las 00:19:25. La revisión quedó en `ca-ecomix-inference-api--latest`, Express `Single`, registro efectivo `ghcr.io` y 100 % de tráfico. Se conservaron FQDN, HTTPS, transporte HTTP en el puerto 8000, recursos, secretos y configuración ML, escala 0–1 e identidad de ACR. Se omitieron sufijo, pesos y etiquetas.
+- El monitor comprobó el registro del destino. La sesión ARM caducó durante la espera y se renovó el acceso para continuar las lecturas. El primer intento de iniciar la contingencia se detuvo en la lectura ARM por HTTP `401`, antes de enviar un `PATCH` o una sonda. Conviene renovar el token en lecturas ante expiración y confirmar el estado real antes de decidir una reversión.
+- ARM registró `Succeeded`, `Provisioned` y `ScaledToZero` a las 00:29:03 y 00:29:20, con cero réplicas reportadas y listadas. El único `GET /health/ready`, sin reintentos, devolvió HTTP `200`, modelo listo y **12,825487 s** frente a 45 s. A las 00:30:35 ARM confirmó `Running`, `Healthy` y GHCR al 100 %. Log Analytics registró 37 líneas, 6 eventos de inicio, 3 avisos de Plotly y 0 errores críticos en la ventana del corte.
+- ACR quedó en `Succeeded`, con la imagen y la identidad `AcrPull` para reversión. Si se requiere, aplicar un único `PATCH` conjunto con registro ACR, referencia a su identidad y plantilla original `:1.0.0` revalidada por digest. Omitir el sufijo y comprobar `Succeeded`, `Provisioned` y ACR al 100 % por ARM. La reserva se conserva.
+- Los tres documentos quedan locales y se conservaron los cinco cambios funcionales de H01-C1. H01-C2 mantiene pendientes la edición en línea, las vistas 403/404, el resumen de validación, el navbar y el footer con enlace de privacidad. Verificar en QA aislada y guardar evidencia para H01-C3 cuando se autorice. [Siguiente tarea](NEXT_TASK.md) · [Plan H01-C](#continuidad-local-h01-c)
+
+**4 de diciembre de 2026, hora de Lima · H01-C1.** **APTO para H01-C2.** Rama `fix/ecomix-h01-c1-defectos`, sobre `61a8496`.
+
+- `Web.config` declara lectura UTF-8 para Razor y el MIME `image/webp`. En Materiales, la vista muestra Editar solo a Administrador. El GET usa la comprobación de rol ya existente para responder 403 al usuario autenticado sin ese permiso. El POST conserva la autorización por rol y el antiforgery.
+- En Mezclas, el layout es el único renderizador del aviso de éxito. Los dos badges de snapshot pueden envolver el texto dentro de sus tarjetas.
+
+| Caso | Resultado | Evidencia en Chrome |
+| --- | --- | --- |
+| C1-01 WebP | PASS | HTTP 200, `image/webp` e imagen decodificada de 1672 px. La primera ejecución tuvo un selector inválido en el arnés y se repitió solo este caso. |
+| C1-02 UTF-8 | PASS | Dashboard y las tres páginas de Admin mostraron acentos sin mojibake. |
+| C1-03 permisos de Editar | PASS | Para Registrado, enlace ausente y GET directo en 403. Para Administrador, enlace presente y GET en 200. El visitante anónimo volvió a Login. |
+| C1-04 aviso único | PASS | Un aviso al duplicar y uno al eliminar. La copia preservó el snapshot y su eliminación se verificó en QA. |
+| C1-05 badge a 1280 px | PASS | Dos badges completos dentro de las tarjetas y sin desborde horizontal. |
+| Aislamiento por propietario | PASS | Listas separadas, tres lecturas ajenas en 403 y dos operaciones ajenas de escritura en 403. |
+
+- Compilación `Debug|Any CPU` exitosa. Las pruebas se realizaron en Chrome 158 e IIS Express con un sitio temporal conectado solo a `EcomixIA_QA_H01B2`. Se retiraron las cuentas y mezclas de prueba, y los conteos y checksums volvieron a coincidir con el estado previo. Se detuvieron los procesos y se retiraron los archivos temporales. Las bases originales y Azure quedaron fuera de la prueba.
+- Los cinco archivos funcionales y los tres documentos quedan locales sobre `61a8496`. Se conservó el plan de H02-A4-P. [Siguiente tarea](NEXT_TASK.md)
+
+**3 de diciembre de 2026, hora de Lima · H02-A4-P.** Planificación sobre `master` (`61a8496`). Se mantiene ACR y se prioriza H01-C1. H02-A4 continúa suspendido.
+
+#### Evidencia del intento H02-A4-B
+
+- Azure rechazó el primer cambio con `ExpressRevisionSuffixNotSupported`. Tras omitir el sufijo, aceptó la actualización y reutilizó `--latest`. Durante el aprovisionamiento quedó configurado GHCR y la identidad administrada de ACR siguió asignada a la app. El monitor trató la desaparición de la referencia ACR como fallo y abortó antes de la sonda de GHCR.
+- La primera reversión cambió solo la imagen a ACR y falló con `BuildFailed` por autenticación. H02-A4-B-REC-R restauró juntos registro, referencia de identidad y plantilla. H02-A4-B-REC-V certificó ACR al 100 % y HTTP `200` desde cero réplicas en 11,66 s. GHCR sigue certificado en aislamiento por H02-A3-R2. El corte GHCR en la ACA original queda sin certificación.
+
+#### Migración corregida en Express Single
+
+1. Antes del cambio, confirmar presupuesto para corte y reversión, ausencia de operaciones pendientes, PAT operativo `read:packages` vigente, digest en GHCR y respaldo de ACA sin valores secretos. Verificar que `:1.0.0` en ACR conserve el mismo digest y que la identidad siga asignada con `AcrPull`.
+2. Actualizar la misma ACA en un `PATCH` con el registro efectivo GHCR, la referencia de su secreto operativo y la plantilla con la imagen por digest. Preservar FQDN, ingreso HTTPS, puerto 8000, recursos, escala 0–1 y configuración y secretos ML. Mantener `Single` y omitir `revisionSuffix`, pesos y etiquetas. Mantener ACR y su identidad asignada para restaurarlos cuando proceda. [SKU Express](https://learn.microsoft.com/en-us/azure/container-apps/express-overview)
+3. Verificar por ARM imagen, registro y tráfico efectivo, con estados `Succeeded` y `Provisioned`. Registrar el motivo y las réplicas. Tras confirmar cero réplicas, realizar una única sonda autorizada con HTTP `200`, modelo listo y latencia inferior a 45 s. Ante fallo terminal, cambio de configuración protegida o vencimiento de la ventana aprobada, comprobar la operación en curso y restaurar ACR.
+4. Revertir en un `PATCH` con la entrada ACR y su identidad junto con la plantilla `:1.0.0` verificada por digest. Conservar el modo y el endpoint, y dejar que Azure asigne el nombre. Verificar `Succeeded`, `Provisioned` y ACR al 100 % antes de certificar disponibilidad. Mantener el registro hasta certificar GHCR y resolver las dependencias de retiro.
+
+#### Costos y viabilidad
+
+La proyección de cierre de USD 9,51 parte de USD 5,26 registrados antes de impuestos e incluye IGV estimado y USD 0,55 de reserva para 72 h de ACR. El cargo observado de ACR fue de aproximadamente USD 0,17 al día antes de impuestos. Al agotar la ventana reservada, el margen nominal de USD 0,49 cubre aproximadamente dos días completos más a ese ritmo. Revalidar los cargos antes de ampliar la ventana. [Precio de ACR](https://azure.microsoft.com/en-us/pricing/details/container-registry/)
+
+| Alternativa | Costo adicional antes de IGV | Total acumulado estimado |
+| --- | ---: | ---: |
+| ACR y trabajo MVC local | USD 0 de Azure adicional dentro de la reserva | USD 9,51 |
+| Corte GHCR en la ACA original, incluida reversión | USD 0,45 | USD 10,04 |
+| Otra prueba Express aislada | USD 0,30 | USD 9,87 para la prueba. USD 10,40 si se suma el corte |
+| Prueba aislada en ACA estándar | USD 0,45 | USD 10,04 antes del corte |
+
+Para completar la migración, el corte en la misma ACA es la opción de menor costo evaluada. GHCR mantiene gratuitos el almacenamiento y la transferencia del registro. Con las reservas actuales, el corte queda fuera del techo de USD 10. La continuidad local cabe durante la ventana reservada de ACR. [Facturación de GHCR](https://docs.github.com/en/billing/concepts/product-billing/github-packages)
+
+#### Continuidad local H01-C
+
+| Etapa | Hallazgo | Aceptación |
+| --- | --- | --- |
+| H01-C1 | Imagen WebP con 404.3 | El recurso del carrusel devuelve 200 con `image/webp` y se renderiza. El archivo existe en Git. La asignación MIME efectiva queda por verificar. |
+| H01-C1 | Mojibake en Dashboard y Admin | Tildes y ñ se muestran correctamente en Dashboard y las vistas de Admin revisadas. |
+| H01-C1 | Enlace Editar de materiales visible a Registrado | El enlace se muestra a Administrador. Registrado sigue recibiendo 403 por acceso directo. Los métodos Edit ya exigen Administrador. |
+| H01-C1 | Alerta duplicada en Mezclas | Aparece un solo aviso al duplicar y al eliminar. La vista y el layout leen `TempData["Mensaje"]`. |
+| H01-C1 | Desborde del badge de snapshot | El badge completo cabe a 1280 px y no provoca desplazamiento horizontal. |
+| H01-C2 | Edición en línea de cantidades | La cantidad se guarda desde la fila, con validación, aislamiento por propietario y snapshot conservado. |
+| H01-C2 | Vistas 403 y 404 | Las vistas orientan al usuario y conservan el código HTTP correspondiente. |
+| H01-C2 | Resumen de validación vacío | El resumen aparece al haber errores y se oculta cuando está vacío. |
+| H01-C2 | Navbar autenticado a 1280 px | La navegación de Registrado y Administrador sigue visible, usable y sin desborde. |
+| H01-C2 | Footer y privacidad en portada | La portada muestra un footer con un enlace de privacidad que resuelve. |
+
+H01-C3 certificará los diez casos en navegador local con los roles y tamaños afectados, usando la base aislada `EcomixIA_QA_H01B2` y mocks si corresponde. Registrará resultados y regresiones focalizadas. H01-C1 queda como único paso inmediato, pendiente de autorización. [Siguiente tarea](NEXT_TASK.md)
+
+El análisis reutilizó evidencias de Azure y consultó solo fuentes públicas de precios y soporte. Las comprobaciones de esta sesión fueron documentales y de lectura focalizada de código. El diff de continuidad queda local sobre `61a8496`.
+
 **3 de diciembre de 2026, hora de Lima · H02-SESSION-CLOSE.** **ACR recuperado y certificado. H02-A4 suspendido.**
 
 - La ACA original sigue en Express `Single` con ACR al 100 %. H02-A4-B-REC-V confirmó un único `GET /health/ready` desde cero réplicas, HTTP `200`, modelo listo en 11,66 s y cero errores críticos en los logs revisados. El endpoint y la configuración ML se conservaron.
