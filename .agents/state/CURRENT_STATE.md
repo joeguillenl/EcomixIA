@@ -1,6 +1,11 @@
 # Estado actual de EcoMix IA
 
-Estado verificado el 27 de noviembre de 2026 en `fix/ecomix-h01c0-ml-timeout-errors`. H01-C0-S se aplicó sobre `4dfcb07`.
+Cierre de H02 el 3 de diciembre de 2026, hora de Lima, sobre la línea base MVC `4b91c6d`. H01-C0-S está integrado en esta línea base.
+
+- **H02-A2-L:** paquete privado GHCR `1.0.0` certificado por digest, con 29 objetos locales y 26 blobs remotos. H02-REC confirmó la existencia del layout OCI y del respaldo privado previo. Azure seguía en modo `Single`, con ACR al 100 % y la revisión a cero réplicas.
+- **H02-A3-R2 · Certificación aislada de GHCR.** Una app Express aislada ejecutó el digest certificado de GHCR y devolvió HTTP `200` en **12,74 s** con un único `GET /health/ready` desde cero réplicas. Azure confirmó la eliminación de la app temporal y la revisión original de ACR conservó el 100 % del tráfico. [Traspaso](HANDOFF.md)
+- **H02-A4-B-REC-V · Disponibilidad de ACR confirmada.** La ACA original en Express `Single` conserva ACR al 100 %. Un único `GET /health/ready` desde cero réplicas devolvió HTTP `200`, modelo listo y **11,66 s**. Log Analytics registró cero errores críticos en la ventana revisada. [Traspaso](HANDOFF.md)
+- **H02-A4 suspendido.** La migración a GHCR y el retiro de ACR quedan pendientes de reautorización. La última proyección acumulada es de **USD 9,51**, incluida la sonda de certificación. [Continuidad](NEXT_TASK.md)
 
 El [README](../../README.md) describe el producto y la operación local. El [SAD H05](../../docs/revisiones/SAD_v1.2_Revision_H05.md) documenta la arquitectura MVC y sus integraciones.
 
