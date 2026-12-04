@@ -1,0 +1,25 @@
+@{
+    ViewBag.Title = "Recuperación deshabilitada";
+    string reason = ViewBag.DenialReason as string ?? "La recuperación pública de cuentas no está habilitada mientras el servicio de correo opere en modo simulado.";
+}
+
+<div class="row justify-content-center my-4">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0 text-center p-4">
+            <div class="card-body">
+                <div class="display-4 text-warning mb-3">🔒</div>
+                <h1 class="h3 fw-bold mb-3">Recuperación de cuenta no disponible</h1>
+                <div class="alert alert-warning my-4 text-start" role="alert">
+                    @reason
+                </div>
+                <p class="text-secondary small mb-4">
+                    Por seguridad operativa, los flujos públicos de restablecimiento y reenvío de confirmación permanecen restringidos hasta habilitar un proveedor de correo transaccional real.
+                </p>
+                <div class="d-grid gap-2 col-md-8 mx-auto">
+                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary">Ir a iniciar sesión</a>
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary">Volver al inicio</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -17,6 +17,18 @@ namespace EcomixIA.Services
             _customSender = null;
         }
 
+        public static bool IsRealDeliveryConfigured()
+        {
+            if (_customSender != null)
+            {
+                return !(_customSender is SimulatedEmailService);
+            }
+
+            string provider = ConfigurationManager.AppSettings["EcoMix:EmailProvider"];
+            return string.Equals(provider, "Smtp", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(provider, "HttpApi", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static ITransactionalEmailSender CreateFromConfiguration()
         {
             if (_customSender != null)

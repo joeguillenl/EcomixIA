@@ -8,6 +8,7 @@ namespace EcomixIA.Services
     public interface IRegistrationSafetyGate
     {
         bool IsRegistrationAllowed(ApplicationDbContext dbContext, out string denialReason);
+        bool IsPublicRecoveryAllowed(ApplicationDbContext dbContext, out string denialReason);
     }
 
     public class RegistrationSafetyGate : IRegistrationSafetyGate
@@ -16,6 +17,24 @@ namespace EcomixIA.Services
         public const string AllowLocalMainDbKey = "EcoMix:AllowLocalMainDbRegistration";
         public const string MainDatabaseName = "EcomixIA";
         public const string AuthorizedTestDatabaseName = "EcomixIA_F2_Migration_Test";
+
+        public bool IsPublicRecoveryAllowed(ApplicationDbContext dbContext, out string denialReason)
+        {
+            if (TransactionalEmailSenderFactory.IsRealDeliveryConfigured())
+            {
+                denialReason = null;
+                return true;
+            }
+
+            if (IsRegistrationAllowed(dbContext, out _))
+            {
+                denialReason = null;
+                return true;
+            }
+
+            denialReason = "La recuperación pública de contraseñas y el reenvío de activación están deshabilitados mientras el correo opere en modo simulado. Comuníquese con el administrador del sistema.";
+            return false;
+        }
 
         public bool IsRegistrationAllowed(ApplicationDbContext dbContext, out string denialReason)
         {

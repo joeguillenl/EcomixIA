@@ -197,6 +197,7 @@
     <Content Include="Views\Account\Register.cshtml" />
     <Content Include="Views\Account\RegisterConfirmation.cshtml" />
     <Content Include="Views\Account\RegistrationDisabled.cshtml" />
+    <Content Include="Views\Account\RecoveryDisabled.cshtml" />
     <Content Include="Views\Account\ForgotPassword.cshtml" />
     <Content Include="Views\Account\ForgotPasswordConfirmation.cshtml" />
     <Content Include="Views\Account\ResetPassword.cshtml" />
@@ -206,11 +207,11 @@
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Dashboard\Index.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
-    <Content Include="Migrations\Scripts\H02_add_snapshots_to_mezclacomponentes.sql" />
-    <Content Include="Migrations\Scripts\H02_rollback_snapshots_from_mezclacomponentes.sql" />
-    <Content Include="Migrations\Scripts\H04_add_audit_and_user_enabled.sql" />
-    <Content Include="Migrations\Scripts\H04_rollback_audit_and_user_enabled.sql" />
-    <Content Include="Migrations\Scripts\H05_manual_admin_provisioning.sql" />
+    <None Include="Migrations\Scripts\H02_add_snapshots_to_mezclacomponentes.sql" />
+    <None Include="Migrations\Scripts\H02_rollback_snapshots_from_mezclacomponentes.sql" />
+    <None Include="Migrations\Scripts\H04_add_audit_and_user_enabled.sql" />
+    <None Include="Migrations\Scripts\H04_rollback_audit_and_user_enabled.sql" />
+    <None Include="Migrations\Scripts\H05_manual_admin_provisioning.sql" />
     <Content Include="Views\Admin\Dashboard.cshtml" />
     <Content Include="Views\Admin\Users.cshtml" />
     <Content Include="Views\Admin\Audit.cshtml" />

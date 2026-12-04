@@ -122,6 +122,8 @@ namespace EcomixIA.Controllers
                 ViewBag.ErrorMessage = "Su cuenta ha sido inhabilitada por un administrador del sistema. La sesión activa ha sido revocada.";
             }
             ViewBag.ReturnUrl = returnUrl;
+            ViewBag.AllowPublicRegistration = _safetyGate.IsRegistrationAllowed(DbContext, out _);
+            ViewBag.AllowPublicRecovery = _safetyGate.IsPublicRecoveryAllowed(DbContext, out _);
             return View();
         }
 
@@ -393,6 +395,11 @@ namespace EcomixIA.Controllers
         [AllowAnonymous]
         public ActionResult ForgotPassword()
         {
+            if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
+            {
+                ViewBag.DenialReason = denialReason;
+                return View("RecoveryDisabled");
+            }
             return View(new ForgotPasswordViewModel());
         }
 
@@ -403,6 +410,11 @@ namespace EcomixIA.Controllers
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> ForgotPassword(ForgotPasswordViewModel model)
         {
+            if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
+            {
+                ViewBag.DenialReason = denialReason;
+                return View("RecoveryDisabled");
+            }
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -482,6 +494,11 @@ namespace EcomixIA.Controllers
         [AllowAnonymous]
         public ActionResult ResetPassword(string code)
         {
+            if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
+            {
+                ViewBag.DenialReason = denialReason;
+                return View("RecoveryDisabled");
+            }
             if (string.IsNullOrWhiteSpace(code))
             {
                 ViewBag.ErrorMessage = "El enlace de restablecimiento de contraseña está incompleto o el token no es válido.";
@@ -498,6 +515,11 @@ namespace EcomixIA.Controllers
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> ResetPassword(ResetPasswordViewModel model)
         {
+            if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
+            {
+                ViewBag.DenialReason = denialReason;
+                return View("RecoveryDisabled");
+            }
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -540,6 +562,11 @@ namespace EcomixIA.Controllers
         [AllowAnonymous]
         public ActionResult ResendEmailConfirmation()
         {
+            if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
+            {
+                ViewBag.DenialReason = denialReason;
+                return View("RecoveryDisabled");
+            }
             return View(new ResendEmailConfirmationViewModel());
         }
 
@@ -550,6 +577,11 @@ namespace EcomixIA.Controllers
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> ResendEmailConfirmation(ResendEmailConfirmationViewModel model)
         {
+            if (!_safetyGate.IsPublicRecoveryAllowed(DbContext, out string denialReason))
+            {
+                ViewBag.DenialReason = denialReason;
+                return View("RecoveryDisabled");
+            }
             if (!ModelState.IsValid)
             {
                 return View(model);

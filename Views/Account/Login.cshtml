@@ -39,9 +39,12 @@
                             @Html.CheckBoxFor(m => m.RememberMe, new { @class = "form-check-input" })
                             @Html.LabelFor(m => m.RememberMe, new { @class = "form-check-label text-secondary small" })
                         </div>
-                        <a href="@Url.Action("ForgotPassword", "Account")" class="small text-primary text-decoration-none">
-                            ¿Olvidó su contraseña?
-                        </a>
+                        @if (ViewBag.AllowPublicRecovery as bool? ?? true)
+                        {
+                            <a href="@Url.Action("ForgotPassword", "Account")" class="small text-primary text-decoration-none">
+                                ¿Olvidó su contraseña?
+                            </a>
+                        }
                     </div>
 
                     <div class="d-grid gap-2">
@@ -50,13 +53,23 @@
                 }
             </div>
             <div class="card-footer bg-light py-3 text-center small">
-                <span class="text-muted">¿Aún no tiene cuenta?</span>
-                <a href="@Url.Action("Register", "Account")" class="fw-semibold text-primary ms-1">Regístrese aquí</a>
-                <div class="mt-2">
-                    <a href="@Url.Action("ResendEmailConfirmation", "Account")" class="text-secondary text-decoration-none">
-                        <i class="bi bi-envelope me-1"></i>¿No recibió el correo de activación? Reenviar
-                    </a>
-                </div>
+                @if (ViewBag.AllowPublicRegistration as bool? ?? true)
+                {
+                    <span class="text-muted">¿Aún no tiene cuenta?</span>
+                    <a href="@Url.Action("Register", "Account")" class="fw-semibold text-primary ms-1">Regístrese aquí</a>
+                }
+                else
+                {
+                    <span class="text-muted">Acceso habilitado únicamente para cuentas autorizadas.</span>
+                }
+                @if (ViewBag.AllowPublicRecovery as bool? ?? true)
+                {
+                    <div class="mt-2">
+                        <a href="@Url.Action("ResendEmailConfirmation", "Account")" class="text-secondary text-decoration-none">
+                            <i class="bi bi-envelope me-1"></i>¿No recibió el correo de activación? Reenviar
+                        </a>
+                    </div>
+                }
                 <div class="mt-2">
                     <a href="@Url.Action("Index", "Home")" class="text-secondary text-decoration-none">← Volver al inicio</a>
                 </div>
